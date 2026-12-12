@@ -9559,8 +9559,12 @@ GameObject:
   m_Component:
   - component: {fileID: 765543417}
   - component: {fileID: 765543418}
-  - component: {fileID: 765543419}
   - component: {fileID: 765543420}
+  - component: {fileID: 765543419}
+  - component: {fileID: 765543422}
+  - component: {fileID: 765543421}
+  - component: {fileID: 765543424}
+  - component: {fileID: 765543423}
   m_Layer: 6
   m_Name: Player
   m_TagString: Player
@@ -9669,6 +9673,98 @@ MonoBehaviour:
   m_DefaultActionMap: Player
   m_SplitScreenIndex: -1
   m_Camera: {fileID: 0}
+--- !u!114 &765543421
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 765543416}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25344c6022641ce4db12ea22581f9369, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Colosseum.Player.PlayerKick
+  kickOrigin: {fileID: 1629643219}
+  kickRange: 2.6
+  kickAngle: 55
+  closeRangeRadius: 0.7
+  kickVerticalOffset: -0.6
+  maxHeightDifference: 1.2
+  kickForce: 14
+  kickUpwardLift: 0.01
+  kickDamage: 5
+  kickStunDuration: 0.6
+  kickCooldown: 0.75
+  hitMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  debugLogs: 1
+  showKickGizmos: 1
+  alwaysShowGizmos: 0
+--- !u!114 &765543422
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 765543416}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 586f7aed4d9b8ed4a9b6dba2523e059b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Colosseum.Player.PlayerHealth
+  maxHealth: 100
+  damageInvincibilityDuration: 0.25
+  defaultLifestealRatio: 0.15
+  debugLogs: 1
+--- !u!114 &765543423
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 765543416}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba2c043f84ee4974caf0857817b629a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Colosseum.Weapons.WeaponController
+  weaponHolder: {fileID: 355403214}
+  attackOrigin: {fileID: 1629643219}
+  hitMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  scrollSwitchCooldown: 0.12
+  swayAmount: 0.018
+  maxSway: 0.05
+  swaySmooth: 12
+  bobFrequency: 11
+  bobAmplitude: 0.028
+  strafeTiltDegrees: 2.5
+  cameraPunchReturnSpeed: 14
+  showRetroCrosshair: 1
+  hitmarkerDuration: 0.14
+--- !u!114 &765543424
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 765543416}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 79d7d94f6374a4d4d8d83be54413bea4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Colosseum.Weapons.WeaponInventory
+  starterWeapons:
+  - {fileID: 11400000, guid: dfc3d05bfacbb164a9793dff17bf1d91, type: 2}
+  - {fileID: 11400000, guid: 2900216100a11b748bd19f414efaf239, type: 2}
+  - {fileID: 11400000, guid: f9c0f78f4646b174cbaeca8a882814a2, type: 2}
+  - {fileID: 11400000, guid: d4b22462997086241b47f66f51bd37bb, type: 2}
+  - {fileID: 11400000, guid: 0f597c8b8c5c459479c1a73dc7d1eea1, type: 2}
+  startingArrows: 20
+  debugLogs: 1
 --- !u!1001 &769913381
 PrefabInstance:
   m_ObjectHideFlags: 0
