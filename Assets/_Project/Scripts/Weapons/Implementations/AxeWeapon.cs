@@ -135,7 +135,7 @@ namespace Colosseum.Weapons
             float lifesteal = Data != null ? Data.LifestealRatio : -1f;
             Transform ownerRoot = Controller != null ? Controller.transform : transform.root;
 
-            proj.Launch(origin.forward * throwSpeed, dmg, lifesteal, PlayerHealth, ownerRoot, this);
+            proj.Launch(origin.forward * throwSpeed, dmg, lifesteal, PlayerHealth, ownerRoot, this, cd);
             Debug.Log($"[Axe] Threw axe! Switched to bare-hand punch for {cd:0.#}s.", this);
         }
 

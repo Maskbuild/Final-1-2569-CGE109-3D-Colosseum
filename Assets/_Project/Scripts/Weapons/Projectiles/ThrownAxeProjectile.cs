@@ -36,7 +36,8 @@ namespace Colosseum.Weapons
             float lifestealRatio,
             PlayerHealth playerHealth,
             Transform ownerRoot,
-            AxeWeapon axeWeapon = null)
+            AxeWeapon axeWeapon = null,
+            float maxLifetime = -1f)
         {
             _velocity = velocity;
             _damage = damage;
@@ -45,7 +46,8 @@ namespace Colosseum.Weapons
             _ownerRoot = ownerRoot;
             _axeWeapon = axeWeapon;
 
-            Destroy(gameObject, stuckLifetime + 5f);
+            float life = maxLifetime > 0f ? maxLifetime : stuckLifetime + 5f;
+            Destroy(gameObject, life);
         }
 
         private void Update()
@@ -102,7 +104,10 @@ namespace Colosseum.Weapons
             transform.position = hit.point - flightDir * 0.08f;
             transform.rotation = Quaternion.LookRotation(flightDir) * Quaternion.Euler(35f, 0f, 0f);
 
-            Destroy(gameObject, stuckLifetime);
+            if (hit.transform != null)
+            {
+                transform.SetParent(hit.transform, true);
+            }
         }
 
         private void CheckAutoPickup()

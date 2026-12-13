@@ -1,4 +1,5 @@
 using System;
+using Colosseum.Enemies;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -27,6 +28,14 @@ namespace Colosseum.Player
         [SerializeField] private float gamepadLookSensitivity = 160f;
         [SerializeField] private float minPitch = -85f;
         [SerializeField] private float maxPitch = 85f;
+
+        [Header("Gamepad Aim Assist")]
+        [SerializeField] private bool enableGamepadAimAssist = true;
+        [SerializeField] private float aimAssistMaxRange = 22f;
+        [SerializeField] private float aimAssistConeAngle = 9f;
+        [Range(0.2f, 1f)] [SerializeField] private float aimAssistSlowdown = 0.55f;
+        [SerializeField] private float aimAssistMagnetStrength = 28f;
+        [SerializeField] private float aimAssistTargetHeightOffset = 1.15f;
 
         [Header("Dash")]
         [SerializeField] private float dashSpeed = 24f;
@@ -149,6 +158,11 @@ namespace Colosseum.Player
                 ? rawLook * (gamepadLookSensitivity * Time.deltaTime)
                 : rawLook * mouseSensitivity;
 
+            if (isGamepad && enableGamepadAimAssist && rawLook.sqrMagnitude > 0.01f)
+            {
+                lookDelta = ApplyGamepadAimAssist(lookDelta);
+            }
+
             transform.Rotate(Vector3.up, lookDelta.x, Space.World);
 
             _pitch = Mathf.Clamp(_pitch - lookDelta.y, minPitch, maxPitch);
@@ -156,6 +170,63 @@ namespace Colosseum.Player
             {
                 cameraRoot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
             }
+        }
+
+        private Vector2 ApplyGamepadAimAssist(Vector2 lookDelta)
+        {
+            Transform camTf = playerCamera != null ? playerCamera.transform : cameraRoot;
+            if (camTf == null || EnemyBase.ActiveEnemies.Count == 0)
+            {
+                return lookDelta;
+            }
+
+            Vector3 origin = camTf.position;
+            Vector3 forward = camTf.forward;
+            EnemyBase bestTarget = null;
+            float bestAngle = aimAssistConeAngle;
+
+            for (int i = 0; i < EnemyBase.ActiveEnemies.Count; i++)
+            {
+                EnemyBase enemy = EnemyBase.ActiveEnemies[i];
+                if (enemy == null || !enemy.IsAlive) continue;
+
+                Vector3 toEnemy = (enemy.transform.position + Vector3.up * aimAssistTargetHeightOffset) - origin;
+                float dist = toEnemy.magnitude;
+                if (dist < 0.4f || dist > aimAssistMaxRange) continue;
+
+                float angle = Vector3.Angle(forward, toEnemy);
+                if (angle < bestAngle)
+                {
+                    if (Physics.Raycast(origin, toEnemy / dist, out RaycastHit hit, dist, ~0, QueryTriggerInteraction.Ignore))
+                    {
+                        if (hit.collider.GetComponentInParent<EnemyBase>() != enemy)
+                        {
+                            continue;
+                        }
+                    }
+
+                    bestAngle = angle;
+                    bestTarget = enemy;
+                }
+            }
+
+            if (bestTarget == null)
+            {
+                return lookDelta;
+            }
+
+            lookDelta *= aimAssistSlowdown;
+
+            Vector3 desiredDir = ((bestTarget.transform.position + Vector3.up * aimAssistTargetHeightOffset) - origin).normalized;
+            Quaternion desiredRot = Quaternion.LookRotation(desiredDir);
+            float yawDiff = Mathf.DeltaAngle(transform.eulerAngles.y, desiredRot.eulerAngles.y);
+            float desiredPitch = desiredRot.eulerAngles.x > 180f ? desiredRot.eulerAngles.x - 360f : desiredRot.eulerAngles.x;
+            float pitchDiff = Mathf.DeltaAngle(_pitch, desiredPitch);
+
+            float maxStep = aimAssistMagnetStrength * Time.deltaTime;
+            lookDelta.x += Mathf.Clamp(yawDiff, -maxStep, maxStep);
+            lookDelta.y -= Mathf.Clamp(pitchDiff, -maxStep, maxStep);
+            return lookDelta;
         }
 
         private void HandleDashPerformed(InputAction.CallbackContext _)
@@ -235,6 +306,31 @@ namespace Colosseum.Player
 
             float targetFov = IsDashing ? _baseFov + dashFovBoost : _baseFov;
             playerCamera.fieldOfView = Mathf.Lerp(playerCamera.fieldOfView, targetFov, fovLerpSpeed * Time.deltaTime);
+        }
+
+        /// <summary>
+        /// Safely teleports a CharacterController-based player to a destination position and yaw,
+        /// clearing velocity/dash momentum and resetting camera pitch.
+        /// </summary>
+        public void TeleportTo(Vector3 worldPosition, Quaternion worldRotation)
+        {
+            float targetYaw = worldRotation.eulerAngles.y;
+
+            if (_controller != null) _controller.enabled = false;
+
+            transform.SetPositionAndRotation(worldPosition, Quaternion.Euler(0f, targetYaw, 0f));
+            _pitch = 0f;
+            if (cameraRoot != null)
+            {
+                cameraRoot.localRotation = Quaternion.identity;
+            }
+
+            _horizontalVelocity = Vector3.zero;
+            _impactVelocity = Vector3.zero;
+            _verticalVelocity = groundedStickVelocity;
+            IsDashing = false;
+
+            if (_controller != null) _controller.enabled = true;
         }
 
         private void ResolveInputActions()

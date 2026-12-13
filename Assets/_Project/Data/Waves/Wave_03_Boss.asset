@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3c4d5e6f7a84901b2c3d4e5f6a7b801, type: 3}
+  m_Name: Wave_03_Boss
+  m_EditorClassIdentifier: 
+  waveName: Wave 3 - Champion Boss
+  spawnInterval: 0.7
+  bonusGoldOnClear: 100
+  entries:
+  - enemyPrefab: {fileID: 0}
+    enemyData: {fileID: 11400000, guid: 76720f8659aa4484bb60c450b89b0bf5, type: 2}
+    count: 1
+  - enemyPrefab: {fileID: 0}
+    enemyData: {fileID: 11400000, guid: 8cabd30bd9b3f9848987874cf2b5c1cb, type: 2}
+    count: 2
+  - enemyPrefab: {fileID: 0}
+    enemyData: {fileID: 11400000, guid: 71dc39bf66b83b84aa23868cb2d0ebed, type: 2}
+    count: 2
