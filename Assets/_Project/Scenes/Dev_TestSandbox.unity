@@ -597,6 +597,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Colosseum.Core.WarpDestination
   zoneLabel: Destination
   clearCorpsesOnArrive: 1
+  resetProjectilesOnArrive: 1
+  healPlayerOnArrive: 0
   gizmoColor: {r: 0.2, g: 0.95, b: 0.45, a: 0.85}
   onPlayerArrived:
     m_PersistentCalls:
@@ -8892,6 +8894,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Colosseum.Core.WarpDestination
   zoneLabel: Destination
   clearCorpsesOnArrive: 1
+  resetProjectilesOnArrive: 1
+  healPlayerOnArrive: 0
   gizmoColor: {r: 0.2, g: 0.95, b: 0.45, a: 0.85}
   onPlayerArrived:
     m_PersistentCalls:
@@ -25654,13 +25658,14 @@ MonoBehaviour:
   maxBossesPerWave: 4
   miniBossStartWave: 6
   baseEnemyCount: 2
-  enemiesPerWaveGrowth: 1.4
+  enemiesPerWaveGrowth: 1.2
   endlessEnemyPool:
   - {fileID: 11400000, guid: 8cabd30bd9b3f9848987874cf2b5c1cb, type: 2}
   - {fileID: 11400000, guid: 71dc39bf66b83b84aa23868cb2d0ebed, type: 2}
   - {fileID: 11400000, guid: ac17105e7d0305543a1cf2a6482c3e23, type: 2}
   miniBossPool: []
-  endlessBossPool: []
+  endlessBossPool:
+  - {fileID: 11400000, guid: 76720f8659aa4484bb60c450b89b0bf5, type: 2}
   waves: []
   spawnPoints:
   - {fileID: 890926086}
@@ -25674,9 +25679,6 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   onArenaClearedEvent:
-    m_PersistentCalls:
-      m_Calls: []
-  onRunResetEvent:
     m_PersistentCalls:
       m_Calls: []
 --- !u!1001 &2096603568

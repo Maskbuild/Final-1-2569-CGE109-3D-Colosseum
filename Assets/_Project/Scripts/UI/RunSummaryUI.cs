@@ -1,0 +1,247 @@
+using System.Collections.Generic;
+using Colosseum.Core.Run;
+using Colosseum.Player;
+using Colosseum.Weapons;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace Colosseum.UI
+{
+    /// <summary>
+    /// Displays the Roguelike Run Summary / Death screen when RunManager.OnRunEnded fires,
+    /// showing Highest Wave, Total Kills, Survival Time, and Player Name#Tag.
+    /// </summary>
+    public class RunSummaryUI : MonoBehaviour
+    {
+        [SerializeField] private string mainMenuSceneName = "MainMenu";
+
+        public bool IsOpen { get; private set; }
+
+        private readonly List<MonoBehaviour> _disabledWhileOpen = new();
+        private GameObject _panel;
+        private Text _identityText;
+        private Text _statsText;
+        private Font _font;
+
+        private void Awake()
+        {
+            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            EnsureEventSystem();
+            BuildRuntimeUI();
+            Hide();
+        }
+
+        private void OnEnable()
+        {
+            if (RunManager.HasInstance)
+            {
+                RunManager.Instance.OnRunEnded += HandleRunEnded;
+            }
+        }
+
+        private void Start()
+        {
+            if (RunManager.HasInstance)
+            {
+                RunManager.Instance.OnRunEnded -= HandleRunEnded;
+                RunManager.Instance.OnRunEnded += HandleRunEnded;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (RunManager.HasInstance)
+            {
+                RunManager.Instance.OnRunEnded -= HandleRunEnded;
+            }
+        }
+
+        private void HandleRunEnded(RunManager.RunSummary summary)
+        {
+            IsOpen = true;
+            if (_panel != null) _panel.SetActive(true);
+
+            if (_identityText != null)
+            {
+                _identityText.text = $"GLADIATOR: {PlayerIdentityService.FullIdentity}";
+            }
+
+            if (_statsText != null)
+            {
+                int mins = Mathf.FloorToInt(summary.DurationSeconds / 60f);
+                int secs = Mathf.FloorToInt(summary.DurationSeconds % 60f);
+                _statsText.text =
+                    $"HIGHEST WAVE:  {summary.WaveReached}\n" +
+                    $"TOTAL KILLS:  {summary.TotalKills}\n" +
+                    $"TIME SURVIVED:  {mins:00}:{secs:00}";
+            }
+
+            SetGameplayInputEnabled(false);
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+
+        public void Hide()
+        {
+            IsOpen = false;
+            if (_panel != null) _panel.SetActive(false);
+            SetGameplayInputEnabled(true);
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+
+        private void OnContinueClicked()
+        {
+            Hide();
+        }
+
+        private void OnMainMenuClicked()
+        {
+            IsOpen = false;
+            SetGameplayInputEnabled(true);
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            if (Application.CanStreamedLevelBeLoaded(mainMenuSceneName))
+            {
+                SceneManager.LoadScene(mainMenuSceneName);
+            }
+            else
+            {
+                Debug.LogWarning($"[RunSummaryUI] Scene '{mainMenuSceneName}' is not in Build Settings.", this);
+            }
+        }
+
+        private void SetGameplayInputEnabled(bool enabled)
+        {
+            if (!enabled)
+            {
+                _disabledWhileOpen.Clear();
+                PlayerMovement movement = FindAnyObjectByType<PlayerMovement>();
+                if (movement == null) return;
+
+                GameObject player = movement.gameObject;
+                DisableIfActive<PlayerMovement>(player);
+                DisableIfActive<PlayerInteractor>(player);
+                DisableIfActive<WeaponController>(player);
+                DisableIfActive<PlayerKick>(player);
+            }
+            else
+            {
+                foreach (MonoBehaviour comp in _disabledWhileOpen)
+                {
+                    if (comp != null) comp.enabled = true;
+                }
+                _disabledWhileOpen.Clear();
+            }
+        }
+
+        private void DisableIfActive<T>(GameObject player) where T : MonoBehaviour
+        {
+            T comp = player.GetComponentInParent<T>();
+            if (comp == null) comp = player.GetComponentInChildren<T>();
+            if (comp != null && comp.enabled)
+            {
+                comp.enabled = false;
+                _disabledWhileOpen.Add(comp);
+            }
+        }
+
+        private static void EnsureEventSystem()
+        {
+            if (FindAnyObjectByType<EventSystem>() != null) return;
+            GameObject es = new GameObject("EventSystem");
+            es.AddComponent<EventSystem>();
+            es.AddComponent<InputSystemUIInputModule>();
+        }
+
+        private void BuildRuntimeUI()
+        {
+            Canvas canvas = GetComponent<Canvas>();
+            if (canvas == null) canvas = gameObject.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 170;
+
+            if (GetComponent<CanvasScaler>() == null)
+            {
+                CanvasScaler scaler = gameObject.AddComponent<CanvasScaler>();
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920f, 1080f);
+            }
+
+            if (GetComponent<GraphicRaycaster>() == null)
+            {
+                gameObject.AddComponent<GraphicRaycaster>();
+            }
+
+            _panel = new GameObject("RunSummaryOverlay", typeof(RectTransform));
+            _panel.transform.SetParent(transform, false);
+            StretchFull(_panel.GetComponent<RectTransform>());
+            _panel.AddComponent<Image>().color = new Color(0.05f, 0.01f, 0.01f, 0.86f);
+
+            GameObject box = new GameObject("SummaryBox", typeof(RectTransform));
+            box.transform.SetParent(_panel.transform, false);
+            RectTransform boxRt = box.GetComponent<RectTransform>();
+            boxRt.anchorMin = new Vector2(0.5f, 0.5f);
+            boxRt.anchorMax = new Vector2(0.5f, 0.5f);
+            boxRt.sizeDelta = new Vector2(540f, 430f);
+            box.AddComponent<Image>().color = new Color(0.10f, 0.09f, 0.10f, 0.98f);
+
+            CreateText("Title", box.transform, "YOU FELL IN THE ARENA", 30, FontStyle.Bold, new Color(0.92f, 0.28f, 0.22f), new Vector2(0f, 152f), new Vector2(480f, 46f));
+            _identityText = CreateText("Identity", box.transform, "GLADIATOR: ...", 18, FontStyle.Bold, new Color(0.95f, 0.86f, 0.65f), new Vector2(0f, 106f), new Vector2(480f, 30f));
+            _statsText = CreateText("Stats", box.transform, "", 24, FontStyle.Normal, Color.white, new Vector2(0f, 12f), new Vector2(440f, 130f));
+
+            CreateButton("ContinueBtn", box.transform, "NEW RUN (LOBBY)", new Color(0.68f, 0.22f, 0.14f), new Vector2(0f, -96f), new Vector2(300f, 52f), OnContinueClicked);
+            CreateButton("MainMenuBtn", box.transform, "MAIN MENU", new Color(0.22f, 0.23f, 0.28f), new Vector2(0f, -162f), new Vector2(300f, 48f), OnMainMenuClicked);
+        }
+
+        private Text CreateText(string objName, Transform parent, string text, int size, FontStyle style, Color color, Vector2 pos, Vector2 rectSize)
+        {
+            GameObject go = new GameObject(objName, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = rectSize;
+
+            Text txt = go.AddComponent<Text>();
+            txt.font = _font;
+            txt.text = text;
+            txt.fontSize = size;
+            txt.fontStyle = style;
+            txt.alignment = TextAnchor.MiddleCenter;
+            txt.color = color;
+            txt.raycastTarget = false;
+            return txt;
+        }
+
+        private void CreateButton(string objName, Transform parent, string label, Color bgColor, Vector2 pos, Vector2 size, UnityEngine.Events.UnityAction onClick)
+        {
+            GameObject go = new GameObject(objName, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+
+            Image img = go.AddComponent<Image>();
+            img.color = bgColor;
+
+            Button btn = go.AddComponent<Button>();
+            btn.targetGraphic = img;
+            btn.onClick.AddListener(onClick);
+
+            Text txt = CreateText("Label", go.transform, label, 19, FontStyle.Bold, Color.white, Vector2.zero, size);
+            StretchFull(txt.GetComponent<RectTransform>());
+        }
+
+        private static void StretchFull(RectTransform rt)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+        }
+    }
+}

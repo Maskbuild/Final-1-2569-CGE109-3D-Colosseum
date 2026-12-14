@@ -29,21 +29,48 @@ namespace Colosseum.Player
         public float HealthNormalized => maxHealth > 0f ? Mathf.Clamp01(CurrentHealth / maxHealth) : 0f;
         public bool IsAlive => CurrentHealth > 0f;
 
+        private float _baseMaxHealth;
         private float _invincibleUntil;
 
         private void Awake()
         {
+            _baseMaxHealth = maxHealth;
             ResetHealth();
         }
 
         /// <summary>
-        /// Restores HP to full (called at the start of each Roguelike run).
+        /// Restores HP and base max HP to full (called at the start of each Roguelike run).
         /// </summary>
         public void ResetHealth()
         {
+            if (_baseMaxHealth > 0f)
+            {
+                maxHealth = _baseMaxHealth;
+            }
             CurrentHealth = maxHealth;
             _invincibleUntil = 0f;
             OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
+        }
+
+        /// <summary>
+        /// Permanently increases MaxHealth for the current Roguelike run (e.g. from Shop upgrades).
+        /// </summary>
+        public void IncreaseMaxHealth(float amount, bool healAddedAmount = true)
+        {
+            if (amount <= 0f) return;
+
+            maxHealth += amount;
+            if (healAddedAmount && IsAlive)
+            {
+                CurrentHealth = Mathf.Min(maxHealth, CurrentHealth + amount);
+            }
+
+            OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
+
+            if (debugLogs)
+            {
+                Debug.Log($"[PlayerHealth] MaxHP +{amount:0.#} -> {CurrentHealth:0.#}/{maxHealth:0.#}", this);
+            }
         }
 
         public void TakeDamage(float amount, Vector3 hitPoint, Vector3 hitDirection)

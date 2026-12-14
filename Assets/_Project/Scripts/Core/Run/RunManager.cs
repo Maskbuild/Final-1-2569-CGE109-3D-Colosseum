@@ -34,12 +34,28 @@ namespace Colosseum.Core.Run
             }
         }
 
+        public readonly struct RunSummary
+        {
+            public readonly int WaveReached;
+            public readonly int TotalKills;
+            public readonly float DurationSeconds;
+
+            public RunSummary(int waveReached, int totalKills, float durationSeconds)
+            {
+                WaveReached = waveReached;
+                TotalKills = totalKills;
+                DurationSeconds = durationSeconds;
+            }
+        }
+
         public int TotalKills { get; private set; }
         public float RunElapsedSeconds { get; private set; }
         public int HighestWaveReached { get; private set; }
         public bool IsRunActive { get; private set; }
+        public RunSummary LastRunSummary { get; private set; }
 
         public event Action<int> OnKillsChanged;
+        public event Action<RunSummary> OnRunEnded;
         public event Action OnRunReset;
 
         private PlayerHealth _playerHealth;
@@ -104,10 +120,14 @@ namespace Colosseum.Core.Run
 
         private void HandlePlayerDied()
         {
+            LastRunSummary = new RunSummary(HighestWaveReached, TotalKills, RunElapsedSeconds);
+
             if (debugLogs)
             {
                 Debug.Log($"[RunManager] Player died at Wave {HighestWaveReached} (Kills: {TotalKills}, Time: {RunElapsedSeconds:0.0}s). Triggering Roguelike Reset...", this);
             }
+
+            OnRunEnded?.Invoke(LastRunSummary);
 
             IsRunActive = false;
             TotalKills = 0;
