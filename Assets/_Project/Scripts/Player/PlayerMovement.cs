@@ -1,4 +1,5 @@
 using System;
+using Colosseum.Core.Settings;
 using Colosseum.Enemies;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -86,6 +87,8 @@ namespace Colosseum.Player
             ConfigureController();
             AutoAssignReferences();
             ResolveInputActions();
+            GameSettingsService.LoadBindingOverrides(_playerInput != null ? _playerInput.actions : null);
+            mouseSensitivity = GameSettingsService.MouseSensitivity;
 
             if (playerCamera != null)
             {
@@ -100,6 +103,8 @@ namespace Colosseum.Player
                 _dashAction.performed += HandleDashPerformed;
             }
 
+            mouseSensitivity = GameSettingsService.MouseSensitivity;
+            GameSettingsService.OnMouseSensitivityChanged += HandleSensitivityChanged;
             LockCursor(true);
         }
 
@@ -110,16 +115,17 @@ namespace Colosseum.Player
                 _dashAction.performed -= HandleDashPerformed;
             }
 
+            GameSettingsService.OnMouseSensitivityChanged -= HandleSensitivityChanged;
             LockCursor(false);
+        }
+
+        private void HandleSensitivityChanged(float value)
+        {
+            mouseSensitivity = value;
         }
 
         private void Update()
         {
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            {
-                LockCursor(Cursor.lockState != CursorLockMode.Locked);
-            }
-
             _moveInput = _moveAction != null ? _moveAction.ReadValue<Vector2>() : Vector2.zero;
 
             if (Cursor.lockState == CursorLockMode.Locked || IsUsingGamepad())

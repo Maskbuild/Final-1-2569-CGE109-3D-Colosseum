@@ -18,19 +18,41 @@ namespace Colosseum.UI
     {
         [SerializeField] private string mainMenuSceneName = "MainMenu";
 
+        [Header("Hierarchy UI References (Auto-built if empty)")]
+        [SerializeField] private GameObject _panel;
+        [SerializeField] private Text _identityText;
+        [SerializeField] private Text _statsText;
+        [SerializeField] private Button continueButton;
+        [SerializeField] private Button mainMenuButton;
+
         public bool IsOpen { get; private set; }
 
         private readonly List<MonoBehaviour> _disabledWhileOpen = new();
-        private GameObject _panel;
-        private Text _identityText;
-        private Text _statsText;
         private Font _font;
 
         private void Awake()
         {
             _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             EnsureEventSystem();
-            BuildRuntimeUI();
+
+            if (_panel == null)
+            {
+                BuildRuntimeUI();
+            }
+            else
+            {
+                if (continueButton != null)
+                {
+                    continueButton.onClick.RemoveListener(OnContinueClicked);
+                    continueButton.onClick.AddListener(OnContinueClicked);
+                }
+                if (mainMenuButton != null)
+                {
+                    mainMenuButton.onClick.RemoveListener(OnMainMenuClicked);
+                    mainMenuButton.onClick.AddListener(OnMainMenuClicked);
+                }
+            }
+
             Hide();
         }
 

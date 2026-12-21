@@ -293,10 +293,40 @@ namespace Colosseum.Core.Wave
         {
             if (enemyData == null) return null;
 
+            if (enemyData.EnemyPrefab != null)
+            {
+                if (enemyData.EnemyPrefab.GetComponent<EnemyBase>() != null)
+                {
+                    GameObject fullInstance = Instantiate(enemyData.EnemyPrefab, position, Quaternion.identity);
+                    EnemyBase existingEnemy = fullInstance.GetComponent<EnemyBase>();
+                    existingEnemy.InitializeData(enemyData);
+                    return existingEnemy;
+                }
+
+                // Raw 3D model prefab: wrap in a root Enemy object so Awake sees the child model
+                // and skips building the prototype capsule.
+                GameObject modelWrapper = new GameObject(enemyData.EnemyName);
+                modelWrapper.transform.position = position;
+                GameObject visual = Instantiate(enemyData.EnemyPrefab, modelWrapper.transform);
+                visual.transform.localPosition = Vector3.zero;
+                visual.transform.localRotation = Quaternion.identity;
+
+                EnemyBase wrappedEnemy = AttachEnemyComponent(modelWrapper, enemyData.Archetype);
+                wrappedEnemy.InitializeData(enemyData);
+                return wrappedEnemy;
+            }
+
             GameObject go = new GameObject(enemyData.EnemyName);
             go.transform.position = position;
 
-            EnemyBase enemy = enemyData.Archetype switch
+            EnemyBase enemy = AttachEnemyComponent(go, enemyData.Archetype);
+            enemy.InitializeData(enemyData);
+            return enemy;
+        }
+
+        private static EnemyBase AttachEnemyComponent(GameObject go, EnemyArchetype archetype)
+        {
+            return archetype switch
             {
                 EnemyArchetype.Melee => go.AddComponent<MeleeEnemy>(),
                 EnemyArchetype.RangedArcher => go.AddComponent<RangedArcherEnemy>(),
@@ -304,9 +334,6 @@ namespace Colosseum.Core.Wave
                 EnemyArchetype.Boss => go.AddComponent<BossEnemy>(),
                 _ => go.AddComponent<MeleeEnemy>()
             };
-
-            enemy.InitializeData(enemyData);
-            return enemy;
         }
 
         private Vector3 GetNextSpawnPosition(ref int cursor)

@@ -28,5 +28,6 @@ MonoBehaviour:
   ArrowDropChance: 1
   MinArrowDrop: 5
   MaxArrowDrop: 8
+  EnemyPrefab: {fileID: 0}
   PlaceholderColor: {r: 0.25, g: 0.08, b: 0.12, a: 1}
   PlaceholderScale: {x: 1.45, y: 1.5, z: 1.45}

@@ -22,9 +22,9 @@ namespace Colosseum.UI
         }
 
         [SerializeField] private WeaponInventory weaponInventory;
+        [SerializeField] private Transform _container;
 
         private readonly List<SlotWidget> _slots = new();
-        private Transform _container;
         private Font _font;
 
         private void Awake()
@@ -35,7 +35,10 @@ namespace Colosseum.UI
             }
 
             _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            BuildRuntimeUI();
+            if (_container == null)
+            {
+                BuildRuntimeUI();
+            }
         }
 
         private void OnEnable()
@@ -82,6 +85,12 @@ namespace Colosseum.UI
             _slots.Clear();
 
             IReadOnlyList<WeaponDataSO> owned = weaponInventory.OwnedWeapons;
+            _container.gameObject.SetActive(owned.Count > 0);
+            if (owned.Count == 0)
+            {
+                return;
+            }
+
             for (int i = 0; i < owned.Count; i++)
             {
                 WeaponDataSO wep = owned[i];
@@ -112,8 +121,8 @@ namespace Colosseum.UI
             root.transform.SetParent(_container, false);
 
             LayoutElement le = root.AddComponent<LayoutElement>();
-            le.preferredWidth = weapon.Icon != null ? 118f : 138f;
-            le.preferredHeight = 64f;
+            le.preferredWidth = 76f;
+            le.preferredHeight = 76f;
 
             CanvasGroup group = root.AddComponent<CanvasGroup>();
             Image bg = root.AddComponent<Image>();

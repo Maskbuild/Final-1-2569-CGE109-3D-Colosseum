@@ -32,6 +32,10 @@ namespace Colosseum.Enemies
         [Min(0)] public int MinArrowDrop = 1;
         [Min(0)] public int MaxArrowDrop = 3;
 
+        [Header("3D Model / Prefab (Optional)")]
+        [Tooltip("Assign a full Enemy Prefab or a 3D Model Prefab. Leave empty to use the prototype Capsule.")]
+        public GameObject EnemyPrefab;
+
         [Header("Placeholder Visuals (Prototype)")]
         public Color PlaceholderColor = new Color(0.75f, 0.2f, 0.2f);
         public Vector3 PlaceholderScale = Vector3.one;

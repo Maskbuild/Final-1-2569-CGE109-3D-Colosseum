@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Colosseum.Player;
 using Colosseum.Shop;
@@ -10,11 +11,12 @@ namespace Colosseum.UI
 {
     /// <summary>
     /// Displays the 4-card Lobby Shop UI driven by ShopManager.
-    /// Automatically builds a clean retro Canvas UI at runtime if no custom panel is wired.
+    /// Binds directly to Hierarchy UI objects when assigned, or auto-builds at runtime if empty.
     /// </summary>
     public class ShopUI : MonoBehaviour
     {
-        private sealed class CardWidgets
+        [Serializable]
+        public sealed class CardWidgets
         {
             public GameObject Root;
             public Image AccentBar;
@@ -29,17 +31,19 @@ namespace Colosseum.UI
         [Header("References")]
         [SerializeField] private ShopManager shopManager;
 
-        [Header("Layout")]
+        [Header("Hierarchy UI References (Auto-built if empty)")]
+        [SerializeField] private GameObject shopPanel;
+        [SerializeField] private Text goldText;
+        [SerializeField] private Text statusText;
+        [SerializeField] private Button rerollButton;
+        [SerializeField] private Text rerollText;
+        [SerializeField] private Button closeButton;
+        [SerializeField] private List<CardWidgets> cards = new();
+
+        [Header("Fallback Layout")]
         [SerializeField] private int cardCount = 4;
 
-        private GameObject _shopPanel;
-        private Text _goldText;
-        private Text _statusText;
-        private Button _rerollButton;
-        private Text _rerollText;
         private Font _font;
-
-        private readonly List<CardWidgets> _cards = new();
         private PlayerWallet _boundWallet;
 
         private void Awake()
@@ -51,8 +55,41 @@ namespace Colosseum.UI
 
             _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             EnsureEventSystem();
-            BuildRuntimeUI();
+
+            if (shopPanel == null)
+            {
+                BuildRuntimeUI();
+            }
+            else
+            {
+                BindHierarchyButtons();
+            }
+
             SetPanelVisible(false);
+        }
+
+        private void BindHierarchyButtons()
+        {
+            if (rerollButton != null)
+            {
+                rerollButton.onClick.RemoveListener(OnRerollClicked);
+                rerollButton.onClick.AddListener(OnRerollClicked);
+            }
+
+            if (closeButton != null)
+            {
+                closeButton.onClick.RemoveListener(OnCloseClicked);
+                closeButton.onClick.AddListener(OnCloseClicked);
+            }
+
+            for (int i = 0; i < cards.Count; i++)
+            {
+                CardWidgets card = cards[i];
+                if (card?.BuyButton == null) continue;
+                int captured = i;
+                card.BuyButton.onClick.RemoveAllListeners();
+                card.BuyButton.onClick.AddListener(() => OnBuyClicked(captured));
+            }
         }
 
         private void OnEnable()
@@ -117,38 +154,37 @@ namespace Colosseum.UI
             }
         }
 
-        private void HandleGoldChanged(int _)
-        {
-            RefreshUI();
-        }
+        private void HandleGoldChanged(int _) => RefreshUI();
 
         private void SetPanelVisible(bool visible)
         {
-            if (_shopPanel != null)
-            {
-                _shopPanel.SetActive(visible);
-            }
+            if (shopPanel != null) shopPanel.SetActive(visible);
         }
 
         public void RefreshUI()
         {
-            if (_shopPanel == null || shopManager == null) return;
+            if (shopPanel == null || shopManager == null) return;
 
             int gold = shopManager.Context?.Wallet != null ? shopManager.Context.Wallet.Gold : 0;
-            _goldText.text = $"GOLD: {gold}";
+            if (goldText != null) goldText.text = $"{gold} G";
 
             int rerollCost = shopManager.RerollCost;
-            if (_rerollButton != null)
+            if (rerollButton != null)
             {
-                _rerollButton.gameObject.SetActive(rerollCost >= 0);
-                _rerollButton.interactable = gold >= rerollCost;
-                _rerollText.text = rerollCost > 0 ? $"REROLL ({rerollCost} G)" : "REROLL (FREE)";
+                rerollButton.gameObject.SetActive(rerollCost >= 0);
+                rerollButton.interactable = gold >= rerollCost;
+                if (rerollText != null)
+                {
+                    rerollText.text = rerollCost > 0 ? $"REROLL ({rerollCost} G)" : "REROLL (FREE)";
+                }
             }
 
             IReadOnlyList<ShopManager.ShopOffer> offers = shopManager.CurrentOffers;
-            for (int i = 0; i < _cards.Count; i++)
+            for (int i = 0; i < cards.Count; i++)
             {
-                CardWidgets card = _cards[i];
+                CardWidgets card = cards[i];
+                if (card?.Root == null) continue;
+
                 if (i >= offers.Count || offers[i] == null || offers[i].Item == null)
                 {
                     card.Root.SetActive(false);
@@ -159,62 +195,61 @@ namespace Colosseum.UI
                 ShopManager.ShopOffer offer = offers[i];
                 ShopItemSO item = offer.Item;
 
-                card.AccentBar.color = item.AccentColor;
-                card.CategoryText.text = item.CategoryLabel.ToUpperInvariant();
-                card.CategoryText.color = item.AccentColor;
-                card.TitleText.text = item.DisplayName;
-                card.DescriptionText.text = item.Description;
+                if (card.AccentBar != null) card.AccentBar.color = item.AccentColor;
+                if (card.CategoryText != null)
+                {
+                    card.CategoryText.text = item.CategoryLabel.ToUpperInvariant();
+                    card.CategoryText.color = item.AccentColor;
+                }
+                if (card.TitleText != null) card.TitleText.text = item.DisplayName;
+                if (card.DescriptionText != null) card.DescriptionText.text = item.Description;
 
                 bool canBuy = shopManager.CanBuyOffer(i, out int price, out string blockReason);
-                card.BuyButton.interactable = canBuy;
+                if (card.BuyButton != null) card.BuyButton.interactable = canBuy;
 
                 if (canBuy)
                 {
-                    card.BuyButtonText.text = price > 0 ? $"BUY  ({price} G)" : "TAKE (FREE)";
-                    card.BuyButtonImage.color = new Color(0.68f, 0.22f, 0.14f, 1f);
+                    if (card.BuyButtonText != null) card.BuyButtonText.text = price > 0 ? $"BUY  ({price} G)" : "TAKE (FREE)";
+                    if (card.BuyButtonImage != null) card.BuyButtonImage.color = new Color(0.68f, 0.22f, 0.14f, 1f);
                 }
                 else
                 {
-                    card.BuyButtonText.text = offer.IsSold ? "SOLD" : $"{blockReason} ({price} G)";
-                    card.BuyButtonImage.color = new Color(0.22f, 0.22f, 0.25f, 0.9f);
+                    if (card.BuyButtonText != null) card.BuyButtonText.text = offer.IsSold ? "SOLD" : $"{blockReason} ({price} G)";
+                    if (card.BuyButtonImage != null) card.BuyButtonImage.color = new Color(0.22f, 0.22f, 0.25f, 0.9f);
                 }
             }
 
-            if (_statusText != null)
+            if (statusText != null)
             {
-                _statusText.text = offers.Count == 0 ? "No items available right now." : "Select an item to purchase  |  [ESC] Close";
+                statusText.text = offers.Count == 0
+                    ? "No items available right now."
+                    : "Select an item to purchase  |  [ESC] Close";
             }
         }
 
         private void OnBuyClicked(int slotIndex)
         {
             if (shopManager == null) return;
-
-            if (!shopManager.TryBuyOffer(slotIndex, out string failReason) && _statusText != null)
+            if (!shopManager.TryBuyOffer(slotIndex, out string failReason) && statusText != null)
             {
-                _statusText.text = $"Cannot purchase: {failReason}";
+                statusText.text = $"Cannot purchase: {failReason}";
             }
         }
 
         private void OnRerollClicked()
         {
             if (shopManager == null) return;
-
-            if (!shopManager.TryReroll() && _statusText != null)
+            if (!shopManager.TryReroll() && statusText != null)
             {
-                _statusText.text = $"Need {shopManager.RerollCost} Gold to reroll.";
+                statusText.text = $"Need {shopManager.RerollCost} Gold to reroll.";
             }
         }
 
-        private void OnCloseClicked()
-        {
-            shopManager?.CloseShop();
-        }
+        private void OnCloseClicked() => shopManager?.CloseShop();
 
         private static void EnsureEventSystem()
         {
             if (FindAnyObjectByType<EventSystem>() != null) return;
-
             GameObject esGo = new GameObject("EventSystem");
             esGo.AddComponent<EventSystem>();
             esGo.AddComponent<InputSystemUIInputModule>();
@@ -223,10 +258,7 @@ namespace Colosseum.UI
         private void BuildRuntimeUI()
         {
             Canvas canvas = GetComponent<Canvas>();
-            if (canvas == null)
-            {
-                canvas = gameObject.AddComponent<Canvas>();
-            }
+            if (canvas == null) canvas = gameObject.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 150;
 
@@ -237,74 +269,63 @@ namespace Colosseum.UI
                 scaler.referenceResolution = new Vector2(1920f, 1080f);
             }
 
-            if (GetComponent<GraphicRaycaster>() == null)
-            {
-                gameObject.AddComponent<GraphicRaycaster>();
-            }
+            if (GetComponent<GraphicRaycaster>() == null) gameObject.AddComponent<GraphicRaycaster>();
 
-            // Fullscreen dimmed backdrop
-            _shopPanel = CreateRectObject("ShopOverlay", transform);
-            StretchFull(_shopPanel.GetComponent<RectTransform>());
-            Image overlayBg = _shopPanel.AddComponent<Image>();
-            overlayBg.color = new Color(0.03f, 0.03f, 0.04f, 0.84f);
+            shopPanel = CreateRectObject("ShopOverlay", transform);
+            StretchFull(shopPanel.GetComponent<RectTransform>());
+            shopPanel.AddComponent<Image>().color = new Color(0.03f, 0.03f, 0.04f, 0.84f);
 
-            // Center window
-            GameObject window = CreateRectObject("ShopWindow", _shopPanel.transform);
+            GameObject window = CreateRectObject("ShopWindow", shopPanel.transform);
             RectTransform winRt = window.GetComponent<RectTransform>();
             winRt.anchorMin = new Vector2(0.5f, 0.5f);
             winRt.anchorMax = new Vector2(0.5f, 0.5f);
-            winRt.pivot = new Vector2(0.5f, 0.5f);
             winRt.sizeDelta = new Vector2(1280f, 640f);
-            Image winBg = window.AddComponent<Image>();
-            winBg.color = new Color(0.09f, 0.09f, 0.11f, 0.98f);
+            window.AddComponent<Image>().color = new Color(0.09f, 0.09f, 0.11f, 0.98f);
 
-            // Header bar
             GameObject header = CreateRectObject("Header", window.transform);
             RectTransform headerRt = header.GetComponent<RectTransform>();
             headerRt.anchorMin = new Vector2(0f, 1f);
             headerRt.anchorMax = new Vector2(1f, 1f);
             headerRt.pivot = new Vector2(0.5f, 1f);
-            headerRt.anchoredPosition = Vector2.zero;
             headerRt.sizeDelta = new Vector2(0f, 84f);
             header.AddComponent<Image>().color = new Color(0.13f, 0.11f, 0.12f, 1f);
 
             Text title = CreateText("Title", header.transform, "COLOSSEUM ARMORY", 30, FontStyle.Bold, TextAnchor.MiddleLeft, new Color(0.95f, 0.88f, 0.72f));
             RectTransform titleRt = title.GetComponent<RectTransform>();
-            titleRt.anchorMin = new Vector2(0f, 0f);
+            titleRt.anchorMin = Vector2.zero;
             titleRt.anchorMax = new Vector2(0.5f, 1f);
             titleRt.offsetMin = new Vector2(32f, 0f);
             titleRt.offsetMax = Vector2.zero;
 
-            _goldText = CreateText("GoldText", header.transform, "GOLD: 0", 26, FontStyle.Bold, TextAnchor.MiddleRight, new Color(1f, 0.82f, 0.25f));
-            RectTransform goldRt = _goldText.GetComponent<RectTransform>();
+            goldText = CreateText("GoldText", header.transform, "0 G", 26, FontStyle.Bold, TextAnchor.MiddleRight, new Color(1f, 0.82f, 0.25f));
+            RectTransform goldRt = goldText.GetComponent<RectTransform>();
             goldRt.anchorMin = new Vector2(0.5f, 0f);
-            goldRt.anchorMax = new Vector2(1f, 1f);
+            goldRt.anchorMax = Vector2.one;
             goldRt.offsetMin = Vector2.zero;
             goldRt.offsetMax = new Vector2(-340f, 0f);
 
-            _rerollButton = CreateButton("RerollButton", header.transform, "REROLL (15 G)", new Color(0.24f, 0.26f, 0.34f), out _rerollText);
-            RectTransform rerollRt = _rerollButton.GetComponent<RectTransform>();
+            rerollButton = CreateButton("RerollButton", header.transform, "REROLL (15 G)", new Color(0.24f, 0.26f, 0.34f), out rerollText);
+            RectTransform rerollRt = rerollButton.GetComponent<RectTransform>();
             rerollRt.anchorMin = new Vector2(1f, 0.5f);
             rerollRt.anchorMax = new Vector2(1f, 0.5f);
             rerollRt.pivot = new Vector2(1f, 0.5f);
             rerollRt.anchoredPosition = new Vector2(-152f, 0f);
             rerollRt.sizeDelta = new Vector2(170f, 46f);
-            _rerollButton.onClick.AddListener(OnRerollClicked);
+            rerollButton.onClick.AddListener(OnRerollClicked);
 
-            Button closeBtn = CreateButton("CloseButton", header.transform, "CLOSE", new Color(0.45f, 0.16f, 0.16f), out _);
-            RectTransform closeRt = closeBtn.GetComponent<RectTransform>();
+            closeButton = CreateButton("CloseButton", header.transform, "CLOSE", new Color(0.45f, 0.16f, 0.16f), out _);
+            RectTransform closeRt = closeButton.GetComponent<RectTransform>();
             closeRt.anchorMin = new Vector2(1f, 0.5f);
             closeRt.anchorMax = new Vector2(1f, 0.5f);
             closeRt.pivot = new Vector2(1f, 0.5f);
             closeRt.anchoredPosition = new Vector2(-24f, 0f);
             closeRt.sizeDelta = new Vector2(112f, 46f);
-            closeBtn.onClick.AddListener(OnCloseClicked);
+            closeButton.onClick.AddListener(OnCloseClicked);
 
-            // Cards row
             GameObject cardsRow = CreateRectObject("CardsRow", window.transform);
             RectTransform rowRt = cardsRow.GetComponent<RectTransform>();
-            rowRt.anchorMin = new Vector2(0f, 0f);
-            rowRt.anchorMax = new Vector2(1f, 1f);
+            rowRt.anchorMin = Vector2.zero;
+            rowRt.anchorMax = Vector2.one;
             rowRt.offsetMin = new Vector2(28f, 64f);
             rowRt.offsetMax = new Vector2(-28f, -108f);
 
@@ -316,16 +337,15 @@ namespace Colosseum.UI
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = true;
 
-            _cards.Clear();
+            cards.Clear();
             for (int i = 0; i < cardCount; i++)
             {
-                _cards.Add(BuildCard(cardsRow.transform, i));
+                cards.Add(BuildCard(cardsRow.transform, i));
             }
 
-            // Footer status
-            _statusText = CreateText("StatusText", window.transform, "Select an item to purchase  |  [ESC] Close", 18, FontStyle.Normal, TextAnchor.MiddleCenter, new Color(0.72f, 0.72f, 0.76f));
-            RectTransform statusRt = _statusText.GetComponent<RectTransform>();
-            statusRt.anchorMin = new Vector2(0f, 0f);
+            statusText = CreateText("StatusText", window.transform, "Select an item to purchase  |  [ESC] Close", 18, FontStyle.Normal, TextAnchor.MiddleCenter, new Color(0.72f, 0.72f, 0.76f));
+            RectTransform statusRt = statusText.GetComponent<RectTransform>();
+            statusRt.anchorMin = Vector2.zero;
             statusRt.anchorMax = new Vector2(1f, 0f);
             statusRt.pivot = new Vector2(0.5f, 0f);
             statusRt.anchoredPosition = new Vector2(0f, 14f);
@@ -337,11 +357,10 @@ namespace Colosseum.UI
             GameObject cardObj = CreateRectObject($"OfferCard_{slotIndex + 1}", parent);
             cardObj.AddComponent<Image>().color = new Color(0.14f, 0.14f, 0.17f, 1f);
 
-            // Top accent strip
             GameObject accentObj = CreateRectObject("AccentBar", cardObj.transform);
             RectTransform accentRt = accentObj.GetComponent<RectTransform>();
             accentRt.anchorMin = new Vector2(0f, 1f);
-            accentRt.anchorMax = new Vector2(1f, 1f);
+            accentRt.anchorMax = Vector2.one;
             accentRt.pivot = new Vector2(0.5f, 1f);
             accentRt.sizeDelta = new Vector2(0f, 8f);
             Image accentImg = accentObj.AddComponent<Image>();
@@ -349,7 +368,7 @@ namespace Colosseum.UI
             Text category = CreateText("Category", cardObj.transform, "WEAPON", 15, FontStyle.Bold, TextAnchor.MiddleLeft, Color.white);
             RectTransform catRt = category.GetComponent<RectTransform>();
             catRt.anchorMin = new Vector2(0f, 1f);
-            catRt.anchorMax = new Vector2(1f, 1f);
+            catRt.anchorMax = Vector2.one;
             catRt.pivot = new Vector2(0.5f, 1f);
             catRt.anchoredPosition = new Vector2(0f, -20f);
             catRt.sizeDelta = new Vector2(-32f, 26f);
@@ -357,21 +376,21 @@ namespace Colosseum.UI
             Text title = CreateText("Title", cardObj.transform, "Item Name", 24, FontStyle.Bold, TextAnchor.UpperLeft, Color.white);
             RectTransform titleRt = title.GetComponent<RectTransform>();
             titleRt.anchorMin = new Vector2(0f, 1f);
-            titleRt.anchorMax = new Vector2(1f, 1f);
+            titleRt.anchorMax = Vector2.one;
             titleRt.pivot = new Vector2(0.5f, 1f);
             titleRt.anchoredPosition = new Vector2(0f, -54f);
             titleRt.sizeDelta = new Vector2(-32f, 64f);
 
             Text desc = CreateText("Description", cardObj.transform, "Description", 17, FontStyle.Normal, TextAnchor.UpperLeft, new Color(0.8f, 0.8f, 0.84f));
             RectTransform descRt = desc.GetComponent<RectTransform>();
-            descRt.anchorMin = new Vector2(0f, 0f);
-            descRt.anchorMax = new Vector2(1f, 1f);
+            descRt.anchorMin = Vector2.zero;
+            descRt.anchorMax = Vector2.one;
             descRt.offsetMin = new Vector2(16f, 84f);
             descRt.offsetMax = new Vector2(-16f, -124f);
 
             Button buyBtn = CreateButton("BuyButton", cardObj.transform, "BUY", new Color(0.68f, 0.22f, 0.14f), out Text buyText);
             RectTransform buyRt = buyBtn.GetComponent<RectTransform>();
-            buyRt.anchorMin = new Vector2(0f, 0f);
+            buyRt.anchorMin = Vector2.zero;
             buyRt.anchorMax = new Vector2(1f, 0f);
             buyRt.pivot = new Vector2(0.5f, 0f);
             buyRt.anchoredPosition = new Vector2(0f, 18f);
@@ -393,7 +412,7 @@ namespace Colosseum.UI
             };
         }
 
-        private GameObject CreateRectObject(string objName, Transform parent)
+        private static GameObject CreateRectObject(string objName, Transform parent)
         {
             GameObject go = new GameObject(objName, typeof(RectTransform));
             go.transform.SetParent(parent, false);
