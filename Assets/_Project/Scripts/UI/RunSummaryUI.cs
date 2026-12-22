@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Colosseum.Core;
 using Colosseum.Core.Run;
 using Colosseum.Player;
 using Colosseum.Weapons;
@@ -17,7 +18,7 @@ namespace Colosseum.UI
     /// </summary>
     public class RunSummaryUI : MonoBehaviour
     {
-        [SerializeField] private string mainMenuSceneName = "MainMenu";
+        [SerializeField] private SceneField mainMenuScene = new("MainMenu");
 
         [Header("Hierarchy UI References (Auto-built if empty)")]
         [SerializeField] private GameObject _panel;
@@ -154,13 +155,14 @@ namespace Colosseum.UI
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
-            if (Application.CanStreamedLevelBeLoaded(mainMenuSceneName))
+            string targetScene = mainMenuScene != null ? mainMenuScene.SceneName : string.Empty;
+            if (!string.IsNullOrWhiteSpace(targetScene) && Application.CanStreamedLevelBeLoaded(targetScene))
             {
-                SceneManager.LoadScene(mainMenuSceneName);
+                SceneManager.LoadScene(targetScene);
             }
             else
             {
-                Debug.LogWarning($"[RunSummaryUI] Scene '{mainMenuSceneName}' is not in Build Settings.", this);
+                Debug.LogWarning($"[RunSummaryUI] Scene '{targetScene}' is not assigned or not in Build Settings.", this);
             }
         }
 

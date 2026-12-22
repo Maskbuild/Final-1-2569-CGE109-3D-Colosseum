@@ -277,18 +277,18 @@ namespace Colosseum.Weapons
                 switch (SwingStyle)
                 {
                     case WeaponSwingStyle.DiagonalCleave:
-                        posOffset += new Vector3(-0.26f * _swingDirection * snap, -0.1f * snap, 0.34f * snap);
-                        rotOffset += new Vector3(42f * snap, -58f * _swingDirection * follow, 35f * _swingDirection * snap);
+                        posOffset += new Vector3(-0.08f * snap, -0.14f * snap, 0.36f * snap);
+                        rotOffset += new Vector3(58f * snap, 0f, 0f);
                         break;
 
                     case WeaponSwingStyle.RapidStab:
-                        posOffset += new Vector3(-0.06f * _swingDirection * snap, 0.02f * snap, 0.42f * snap);
-                        rotOffset += new Vector3(16f * snap, -14f * _swingDirection * snap, 18f * _swingDirection * snap);
+                        posOffset += new Vector3(-0.04f * snap, 0.02f * snap, 0.44f * snap);
+                        rotOffset += new Vector3(24f * snap, 0f, 0f);
                         break;
 
                     case WeaponSwingStyle.HeavyChop:
-                        posOffset += new Vector3(-0.1f * snap, -0.22f * snap, 0.32f * snap);
-                        rotOffset += new Vector3(72f * snap, -18f * snap, 12f * snap);
+                        posOffset += new Vector3(-0.06f * snap, -0.18f * snap, 0.34f * snap);
+                        rotOffset += new Vector3(68f * snap, 0f, 0f);
                         break;
 
                     case WeaponSwingStyle.BowDraw:
@@ -297,8 +297,8 @@ namespace Colosseum.Weapons
                         break;
 
                     default: // FastSlash
-                        posOffset += new Vector3(-0.18f * _swingDirection * snap, -0.06f * snap, 0.28f * snap);
-                        rotOffset += new Vector3(36f * snap, -42f * _swingDirection * snap, 25f * _swingDirection * snap);
+                        posOffset += new Vector3(-0.06f * snap, -0.12f * snap, 0.32f * snap);
+                        rotOffset += new Vector3(52f * snap, 0f, 0f);
                         break;
                 }
             }

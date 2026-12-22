@@ -52,6 +52,8 @@ namespace Colosseum.Weapons
                 }
             }
 
+            SortOwnedWeapons();
+
             if (_ownedWeapons.Count > 0)
             {
                 ActiveIndex = 0;
@@ -90,20 +92,46 @@ namespace Colosseum.Weapons
                 return false;
             }
 
+            WeaponDataSO previousActive = ActiveWeapon;
             _ownedWeapons.Add(weapon);
-            OnInventoryChanged?.Invoke();
+            SortOwnedWeapons();
 
             if (debugLogs)
             {
                 Debug.Log($"[WeaponInventory] Acquired: {weapon.DisplayName}", this);
             }
 
-            if (autoEquip || ActiveIndex < 0)
+            if (autoEquip || previousActive == null)
             {
-                SelectIndex(_ownedWeapons.Count - 1);
+                ActiveIndex = _ownedWeapons.IndexOf(weapon);
+                OnInventoryChanged?.Invoke();
+                OnActiveWeaponChanged?.Invoke(ActiveIndex, weapon);
+            }
+            else
+            {
+                ActiveIndex = Mathf.Max(0, _ownedWeapons.IndexOf(previousActive));
+                OnInventoryChanged?.Invoke();
             }
 
             return true;
+        }
+
+        private void SortOwnedWeapons()
+        {
+            _ownedWeapons.Sort((a, b) => GetWeaponSortOrder(a.WeaponType).CompareTo(GetWeaponSortOrder(b.WeaponType)));
+        }
+
+        private static int GetWeaponSortOrder(WeaponType type)
+        {
+            return type switch
+            {
+                WeaponType.Shortsword => 0, // ดาบปกติ
+                WeaponType.Longsword => 1,  // ดาบใหญ่
+                WeaponType.Dagger => 2,     // ดาบสั้น/มีด
+                WeaponType.Axe => 3,        // ขวาน
+                WeaponType.Bow => 4,        // ธนู
+                _ => 99
+            };
         }
 
         public void SelectIndex(int index)

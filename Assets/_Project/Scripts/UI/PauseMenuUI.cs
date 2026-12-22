@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using Colosseum.Core;
 using Colosseum.Player;
 using Colosseum.Shop;
 using Colosseum.Weapons;
@@ -16,20 +18,31 @@ namespace Colosseum.UI
     public class PauseMenuUI : MonoBehaviour
     {
         [Header("Scene & References")]
-        [SerializeField] private string mainMenuSceneName = "MainMenu";
+        [SerializeField] private SceneField mainMenuScene = new("MainMenu");
         [SerializeField] private ShopManager shopManager;
         [SerializeField] private RunSummaryUI runSummaryUI;
 
         [Header("Hierarchy UI References")]
         [SerializeField] private GameObject pausePanel;
+        [SerializeField] private GameObject optionPanel;
         [SerializeField] private Button resumeButton;
+        [SerializeField] private Button optionButton;
+        [SerializeField] private Button backButton;
         [SerializeField] private Button mainMenuButton;
         [SerializeField] private Button quitButton;
+
+        public static event Action<bool> OnPauseStateChanged;
 
         public bool IsPaused { get; private set; }
 
         private readonly List<MonoBehaviour> _disabledWhilePaused = new();
         private bool _shopWasOpenLastFrame;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            OnPauseStateChanged = null;
+        }
 
         private void Awake()
         {
@@ -37,6 +50,8 @@ namespace Colosseum.UI
             if (runSummaryUI == null) runSummaryUI = FindAnyObjectByType<RunSummaryUI>();
 
             if (resumeButton != null) resumeButton.onClick.AddListener(Resume);
+            if (optionButton != null) optionButton.onClick.AddListener(OpenOptions);
+            if (backButton != null) backButton.onClick.AddListener(CloseOptions);
             if (mainMenuButton != null) mainMenuButton.onClick.AddListener(OpenMainMenu);
             if (quitButton != null) quitButton.onClick.AddListener(QuitGame);
 
@@ -61,7 +76,14 @@ namespace Colosseum.UI
             {
                 if (!shopOpenNow && !_shopWasOpenLastFrame && !summaryOpenNow)
                 {
-                    SetPaused(!IsPaused);
+                    if (IsPaused && optionPanel != null && optionPanel.activeSelf)
+                    {
+                        CloseOptions();
+                    }
+                    else
+                    {
+                        SetPaused(!IsPaused);
+                    }
                 }
             }
 
@@ -75,12 +97,30 @@ namespace Colosseum.UI
             {
                 pausePanel.SetActive(paused);
             }
+            if (optionPanel != null)
+            {
+                optionPanel.SetActive(false);
+            }
 
             Time.timeScale = paused ? 0f : 1f;
             SetGameplayInputEnabled(!paused);
 
             Cursor.lockState = paused ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = paused;
+
+            OnPauseStateChanged?.Invoke(paused);
+        }
+
+        public void OpenOptions()
+        {
+            if (pausePanel != null) pausePanel.SetActive(false);
+            if (optionPanel != null) optionPanel.SetActive(true);
+        }
+
+        public void CloseOptions()
+        {
+            if (optionPanel != null) optionPanel.SetActive(false);
+            if (pausePanel != null) pausePanel.SetActive(true);
         }
 
         public void Resume() => SetPaused(false);
@@ -92,13 +132,14 @@ namespace Colosseum.UI
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
-            if (Application.CanStreamedLevelBeLoaded(mainMenuSceneName))
+            string targetScene = mainMenuScene != null ? mainMenuScene.SceneName : string.Empty;
+            if (!string.IsNullOrWhiteSpace(targetScene) && Application.CanStreamedLevelBeLoaded(targetScene))
             {
-                SceneManager.LoadScene(mainMenuSceneName);
+                SceneManager.LoadScene(targetScene);
             }
             else
             {
-                Debug.LogWarning($"[PauseMenuUI] Scene '{mainMenuSceneName}' is not in Build Settings.", this);
+                Debug.LogWarning($"[PauseMenuUI] Scene '{targetScene}' is not assigned or not in Build Settings.", this);
             }
         }
 

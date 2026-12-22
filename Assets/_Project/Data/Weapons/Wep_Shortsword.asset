@@ -25,5 +25,5 @@ MonoBehaviour:
   hitRadius: 0.45
   lifestealRatio: -1
   secondaryCooldown: 1.2
-  viewmodelPrefab: {fileID: 0}
+  viewmodelPrefab: {fileID: 7451696517331806220, guid: b0a4d02456913d64dbca68f7edab80db, type: 3}
   placeholderColor: {r: 0.25, g: 0.65, b: 0.95, a: 1}

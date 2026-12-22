@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0523c67f1305b844b7939b654d66759, type: 3}
+  m_Name: Shop_Axe
+  m_EditorClassIdentifier: Assembly-CSharp::Colosseum.Shop.WeaponShopItemSO
+  itemId: shop_axe
+  displayName: Battle Axe
+  description: Heavy chopping axe. Right-click to throw a spinning axe; retrieve it or wait for recall.
+  icon: {fileID: 0}
+  categoryLabel: WEAPON
+  accentColor: {r: 0.88, g: 0.34, b: 0.24, a: 1}
+  basePrice: 65
+  maxPurchasesPerRun: 1
+  minWaveRequired: 0
+  weaponData: {fileID: 11400000, guid: 2900216100a11b748bd19f414efaf239, type: 2}
+  autoEquipOnPurchase: 1
+  useWeaponDataPrice: 1

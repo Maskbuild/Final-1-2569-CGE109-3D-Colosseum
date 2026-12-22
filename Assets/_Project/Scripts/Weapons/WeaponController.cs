@@ -329,6 +329,11 @@ namespace Colosseum.Weapons
 
             instance.name = $"Wep_{data.WeaponType}";
 
+            foreach (Renderer rend in instance.GetComponentsInChildren<Renderer>(true))
+            {
+                rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+
             WeaponBase behaviour = instance.GetComponent<WeaponBase>();
             if (behaviour == null)
             {

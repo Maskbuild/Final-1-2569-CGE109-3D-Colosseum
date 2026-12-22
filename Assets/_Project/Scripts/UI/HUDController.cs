@@ -2,6 +2,7 @@ using Colosseum.Core.Run;
 using Colosseum.Core.Wave;
 using Colosseum.Enemies;
 using Colosseum.Player;
+using Colosseum.Weapons;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,12 +17,16 @@ namespace Colosseum.UI
     {
         [Header("Scene References (Drag in Inspector)")]
         [SerializeField] private PlayerHealth playerHealth;
+        [SerializeField] private PlayerWallet playerWallet;
+        [SerializeField] private WeaponInventory weaponInventory;
         [SerializeField] private WaveManager waveManager;
 
         [Header("HUD Texts (TMP_Text)")]
         [SerializeField] private GameObject hudRoot;
         [SerializeField] private TMP_Text hpText;
         [SerializeField] private TMP_Text waveText;
+        [SerializeField] private TMP_Text coinText;
+        [SerializeField] private TMP_Text arrowText;
 
         [Header("Boss HP (Optional)")]
         [SerializeField] private GameObject bossBarRoot;
@@ -29,6 +34,8 @@ namespace Colosseum.UI
         [SerializeField] private TMP_Text bossNameText;
 
         private BossEnemy _activeBoss;
+        private bool _isGameOver;
+        private bool _isPaused;
 
         private void Awake()
         {
@@ -54,7 +61,7 @@ namespace Colosseum.UI
             if (waveManager != null && waveText != null)
             {
                 waveText.text = waveManager.IsWaveActive
-                    ? $"WAVE {waveManager.CurrentWaveNumber}  ({waveManager.RemainingEnemies})"
+                    ? $"WAVE {waveManager.CurrentWaveNumber}"
                     : "LOBBY";
             }
         }
@@ -62,6 +69,8 @@ namespace Colosseum.UI
         private void BindEvents()
         {
             if (playerHealth != null) playerHealth.OnHealthChanged += HandleHealthChanged;
+            if (playerWallet != null) playerWallet.OnGoldChanged += HandleGoldChanged;
+            if (weaponInventory != null) weaponInventory.OnArrowsChanged += HandleArrowsChanged;
 
             if (RunManager.HasInstance)
             {
@@ -76,11 +85,14 @@ namespace Colosseum.UI
 
             BossEnemy.OnBossHealthUpdated += HandleBossHealthUpdated;
             BossEnemy.OnBossDefeated += HandleBossDefeated;
+            PauseMenuUI.OnPauseStateChanged += HandlePauseChanged;
         }
 
         private void UnbindEvents()
         {
             if (playerHealth != null) playerHealth.OnHealthChanged -= HandleHealthChanged;
+            if (playerWallet != null) playerWallet.OnGoldChanged -= HandleGoldChanged;
+            if (weaponInventory != null) weaponInventory.OnArrowsChanged -= HandleArrowsChanged;
 
             if (RunManager.HasInstance)
             {
@@ -95,11 +107,14 @@ namespace Colosseum.UI
 
             BossEnemy.OnBossHealthUpdated -= HandleBossHealthUpdated;
             BossEnemy.OnBossDefeated -= HandleBossDefeated;
+            PauseMenuUI.OnPauseStateChanged -= HandlePauseChanged;
         }
 
         private void RefreshAll()
         {
             if (playerHealth != null) HandleHealthChanged(playerHealth.CurrentHealth, playerHealth.MaxHealth);
+            if (playerWallet != null) HandleGoldChanged(playerWallet.Gold);
+            if (weaponInventory != null) HandleArrowsChanged(weaponInventory.Arrows);
             HideBossBar();
         }
 
@@ -111,17 +126,43 @@ namespace Colosseum.UI
             }
         }
 
+        private void HandleGoldChanged(int gold)
+        {
+            if (coinText != null)
+            {
+                coinText.text = $"Coin {gold}";
+            }
+        }
+
+        private void HandleArrowsChanged(int arrows)
+        {
+            if (arrowText != null)
+            {
+                arrowText.text = $"Arrow {arrows}";
+            }
+        }
+
         private void HandleWaveCleared(int _) => HideBossBar();
+
+        private void HandlePauseChanged(bool paused)
+        {
+            _isPaused = paused;
+            if (_isGameOver) return;
+            SetHudVisible(!paused);
+            if (bossBarRoot != null && paused) bossBarRoot.SetActive(false);
+        }
 
         private void HandleRunEnded(RunManager.RunSummary _)
         {
+            _isGameOver = true;
             HideBossBar();
             SetHudVisible(false);
         }
 
         private void HandleRunReset()
         {
-            SetHudVisible(true);
+            _isGameOver = false;
+            SetHudVisible(!_isPaused);
             HideBossBar();
             RefreshAll();
         }
@@ -131,11 +172,12 @@ namespace Colosseum.UI
             if (hudRoot != null)
             {
                 hudRoot.SetActive(visible);
-                return;
             }
 
             if (hpText != null) hpText.gameObject.SetActive(visible);
             if (waveText != null) waveText.gameObject.SetActive(visible);
+            if (coinText != null) coinText.gameObject.SetActive(visible);
+            if (arrowText != null) arrowText.gameObject.SetActive(visible);
         }
 
         private void HandleBossHealthUpdated(BossEnemy boss, float current, float max)

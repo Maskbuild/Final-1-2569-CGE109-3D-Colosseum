@@ -123,9 +123,7 @@ namespace Colosseum.Weapons
             }
 
             Vector3 spawnPos = origin.position + origin.forward * 0.7f;
-            GameObject projObj = axeProjectilePrefab != null
-                ? Instantiate(axeProjectilePrefab, spawnPos, origin.rotation)
-                : CreatePlaceholderAxe(spawnPos, origin.rotation);
+            GameObject projObj = CreateThrownAxeObject(spawnPos, origin.rotation);
 
             ThrownAxeProjectile proj = projObj.GetComponent<ThrownAxeProjectile>();
             if (proj == null) proj = projObj.AddComponent<ThrownAxeProjectile>();
@@ -188,6 +186,33 @@ namespace Colosseum.Weapons
                 Destroy(_activeProjectile.gameObject);
                 _activeProjectile = null;
             }
+        }
+
+        private GameObject CreateThrownAxeObject(Vector3 pos, Quaternion rot)
+        {
+            if (axeProjectilePrefab != null)
+            {
+                return Instantiate(axeProjectilePrefab, pos, rot);
+            }
+
+            if (Data != null && Data.ViewmodelPrefab != null)
+            {
+                GameObject projRoot = new GameObject("ThrownAxe_Model");
+                projRoot.transform.SetPositionAndRotation(pos, rot);
+
+                GameObject visual = Instantiate(Data.ViewmodelPrefab, projRoot.transform);
+                visual.transform.localPosition = Vector3.zero;
+                visual.transform.localRotation = Quaternion.identity;
+
+                foreach (WeaponBase wb in visual.GetComponentsInChildren<WeaponBase>(true))
+                {
+                    Destroy(wb);
+                }
+
+                return projRoot;
+            }
+
+            return CreatePlaceholderAxe(pos, rot);
         }
 
         private static GameObject CreatePlaceholderAxe(Vector3 pos, Quaternion rot)

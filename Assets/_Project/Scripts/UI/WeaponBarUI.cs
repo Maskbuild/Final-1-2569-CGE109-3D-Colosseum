@@ -29,7 +29,7 @@ namespace Colosseum.UI
 
         [Header("Hierarchy TMP Text Slots (Bottom-to-Top: weapon 1 .. weapon 5)")]
         [SerializeField] private List<TMP_Text> weaponTextSlots = new();
-        [SerializeField] private bool showKeyNumber = true;
+        [SerializeField] private bool showKeyNumber = false;
         [SerializeField] private Color activeTextColor = Color.white;
         [SerializeField] private Color inactiveTextColor = new Color(1f, 1f, 1f, 0.42f);
 
@@ -39,6 +39,8 @@ namespace Colosseum.UI
         private readonly List<SlotWidget> _slots = new();
         private readonly List<WeaponDataSO> _sortedOwned = new();
         private Font _font;
+        private bool _isGameOver;
+        private bool _isPaused;
 
         private void Awake()
         {
@@ -73,6 +75,7 @@ namespace Colosseum.UI
                 RunManager.Instance.OnRunReset += HandleRunReset;
             }
 
+            PauseMenuUI.OnPauseStateChanged += HandlePauseChanged;
             RebuildSlots();
         }
 
@@ -89,16 +92,36 @@ namespace Colosseum.UI
                 RunManager.Instance.OnRunEnded -= HandleRunEnded;
                 RunManager.Instance.OnRunReset -= HandleRunReset;
             }
+
+            PauseMenuUI.OnPauseStateChanged -= HandlePauseChanged;
+        }
+
+        private void HandlePauseChanged(bool paused)
+        {
+            _isPaused = paused;
+            if (paused || _isGameOver)
+            {
+                HideAllSlots();
+            }
+            else
+            {
+                RebuildSlots();
+            }
         }
 
         private void HandleRunEnded(RunManager.RunSummary _)
         {
+            _isGameOver = true;
             HideAllSlots();
         }
 
         private void HandleRunReset()
         {
-            RebuildSlots();
+            _isGameOver = false;
+            if (!_isPaused)
+            {
+                RebuildSlots();
+            }
         }
 
         private void HandleActiveWeaponChanged(int activeIndex, WeaponDataSO _)

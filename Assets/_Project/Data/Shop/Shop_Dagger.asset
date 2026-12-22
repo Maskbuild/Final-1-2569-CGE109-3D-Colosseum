@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0523c67f1305b844b7939b654d66759, type: 3}
+  m_Name: Shop_Dagger
+  m_EditorClassIdentifier: Assembly-CSharp::Colosseum.Shop.WeaponShopItemSO
+  itemId: shop_dagger
+  displayName: Dagger
+  description: Ultra-fast lightweight blade with rapid stabs and high lifesteal sustain.
+  icon: {fileID: 0}
+  categoryLabel: WEAPON
+  accentColor: {r: 0.45, g: 0.85, b: 0.65, a: 1}
+  basePrice: 45
+  maxPurchasesPerRun: 1
+  minWaveRequired: 0
+  weaponData: {fileID: 11400000, guid: d4b22462997086241b47f66f51bd37bb, type: 2}
+  autoEquipOnPurchase: 1
+  useWeaponDataPrice: 1

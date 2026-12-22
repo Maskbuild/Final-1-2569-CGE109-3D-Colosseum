@@ -1,4 +1,6 @@
+using Colosseum.Core;
 using Colosseum.Core.Run;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -8,17 +10,32 @@ using UnityEngine.UI;
 namespace Colosseum.UI
 {
     /// <summary>
-    /// Main Menu controller for MainMenu.unity: displays Player Name#Tag (with Randomize),
-    /// loads the Arena scene on Play, and quits on Quit. Auto-builds UI at runtime.
+    /// Main Menu controller for MainMenu.unity.
+    /// Binds to your Hierarchy panels & buttons (Play, Option, Quit, Back),
+    /// or auto-builds a fallback UI if mainPanel is left empty.
     /// </summary>
     public class MainMenuUI : MonoBehaviour
     {
-        [Header("Scenes")]
-        [SerializeField] private string playSceneName = "Colosseum_Arena";
-        [SerializeField] private string fallbackSceneName = "Dev_TestSandbox";
+        [Header("Scenes (Drag Scene Asset)")]
+        [SerializeField] private SceneField playScene = new("Colosseum_Arena");
+        [SerializeField] private SceneField fallbackScene = new("Dev_TestSandbox");
+
+        [Header("Hierarchy Panels")]
+        [SerializeField] private GameObject mainPanel;
+        [SerializeField] private GameObject optionPanel;
+
+        [Header("Hierarchy Buttons")]
+        [SerializeField] private Button playButton;
+        [SerializeField] private Button optionButton;
+        [SerializeField] private Button quitButton;
+        [SerializeField] private Button backButton;
+
+        [Header("Optional Player Identity")]
+        [SerializeField] private TMP_Text identityText;
+        [SerializeField] private Button randomizeIdentityButton;
 
         private Font _font;
-        private Text _identityText;
+        private Text _fallbackIdentityText;
 
         private void Awake()
         {
@@ -29,12 +46,22 @@ namespace Colosseum.UI
             _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             PlayerIdentityService.LoadOrCreate();
             EnsureEventSystem();
-            BuildRuntimeUI();
+
+            if (mainPanel != null)
+            {
+                BindHierarchyUI();
+                ShowMainPanel();
+            }
+            else
+            {
+                BuildRuntimeUI();
+            }
         }
 
         private void OnEnable()
         {
             PlayerIdentityService.OnIdentityChanged += HandleIdentityChanged;
+            HandleIdentityChanged(PlayerIdentityService.FullIdentity);
         }
 
         private void OnDisable()
@@ -42,36 +69,62 @@ namespace Colosseum.UI
             PlayerIdentityService.OnIdentityChanged -= HandleIdentityChanged;
         }
 
+        private void BindHierarchyUI()
+        {
+            if (playButton != null) playButton.onClick.AddListener(OnPlayClicked);
+            if (optionButton != null) optionButton.onClick.AddListener(ShowOptionsPanel);
+            if (quitButton != null) quitButton.onClick.AddListener(OnQuitClicked);
+            if (backButton != null) backButton.onClick.AddListener(ShowMainPanel);
+            if (randomizeIdentityButton != null) randomizeIdentityButton.onClick.AddListener(OnRandomizeIdentityClicked);
+        }
+
+        public void ShowMainPanel()
+        {
+            if (mainPanel != null) mainPanel.SetActive(true);
+            if (optionPanel != null) optionPanel.SetActive(false);
+        }
+
+        public void ShowOptionsPanel()
+        {
+            if (mainPanel != null) mainPanel.SetActive(false);
+            if (optionPanel != null) optionPanel.SetActive(true);
+        }
+
         private void HandleIdentityChanged(string fullId)
         {
-            if (_identityText != null)
+            if (identityText != null)
             {
-                _identityText.text = $"GLADIATOR:  {fullId}";
+                identityText.text = fullId;
+            }
+            if (_fallbackIdentityText != null)
+            {
+                _fallbackIdentityText.text = $"GLADIATOR:  {fullId}";
             }
         }
 
-        private void OnPlayClicked()
+        public void OnPlayClicked()
         {
-            if (Application.CanStreamedLevelBeLoaded(playSceneName))
+            if (playScene != null && playScene.IsValid && Application.CanStreamedLevelBeLoaded(playScene.SceneName))
             {
-                SceneManager.LoadScene(playSceneName);
+                SceneManager.LoadScene(playScene.SceneName);
             }
-            else if (Application.CanStreamedLevelBeLoaded(fallbackSceneName))
+            else if (fallbackScene != null && fallbackScene.IsValid && Application.CanStreamedLevelBeLoaded(fallbackScene.SceneName))
             {
-                SceneManager.LoadScene(fallbackSceneName);
+                SceneManager.LoadScene(fallbackScene.SceneName);
             }
             else
             {
-                Debug.LogWarning($"[MainMenuUI] Neither '{playSceneName}' nor '{fallbackSceneName}' is in Build Settings.", this);
+                string targetName = playScene != null ? playScene.SceneName : "None";
+                Debug.LogWarning($"[MainMenuUI] Scene '{targetName}' is not assigned or not in Build Settings.", this);
             }
         }
 
-        private void OnRandomizeIdentityClicked()
+        public void OnRandomizeIdentityClicked()
         {
             PlayerIdentityService.RandomizeIdentity();
         }
 
-        private void OnQuitClicked()
+        public void OnQuitClicked()
         {
             Application.Quit();
         }
@@ -111,7 +164,7 @@ namespace Colosseum.UI
             CreateText("Title", bg.transform, "COLOSSEUM", 72, FontStyle.Bold, new Color(0.95f, 0.86f, 0.68f), new Vector2(0f, 180f), new Vector2(800f, 96f));
             CreateText("Subtitle", bg.transform, "ENDLESS RETRO ARENA", 22, FontStyle.Bold, new Color(0.75f, 0.30f, 0.22f), new Vector2(0f, 120f), new Vector2(600f, 36f));
 
-            _identityText = CreateText("Identity", bg.transform, $"GLADIATOR:  {PlayerIdentityService.FullIdentity}", 22, FontStyle.Bold, Color.white, new Vector2(-60f, 44f), new Vector2(440f, 40f));
+            _fallbackIdentityText = CreateText("Identity", bg.transform, $"GLADIATOR:  {PlayerIdentityService.FullIdentity}", 22, FontStyle.Bold, Color.white, new Vector2(-60f, 44f), new Vector2(440f, 40f));
             CreateButton("RandomizeBtn", bg.transform, "REROLL ID", new Color(0.24f, 0.25f, 0.32f), new Vector2(210f, 44f), new Vector2(130f, 38f), OnRandomizeIdentityClicked, 15);
 
             CreateButton("PlayBtn", bg.transform, "PLAY", new Color(0.68f, 0.22f, 0.14f), new Vector2(0f, -48f), new Vector2(320f, 60f), OnPlayClicked, 24);
