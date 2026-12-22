@@ -158,12 +158,6 @@ namespace Colosseum.Core
                 if (axes[i] != null) Destroy(axes[i].gameObject);
             }
 
-            EnemyProjectile[] enemyProjectiles = FindObjectsByType<EnemyProjectile>(FindObjectsSortMode.None);
-            for (int i = 0; i < enemyProjectiles.Length; i++)
-            {
-                if (enemyProjectiles[i] != null) Destroy(enemyProjectiles[i].gameObject);
-            }
-
             if (playerObj != null)
             {
                 AxeWeapon[] axeWeapons = playerObj.GetComponentsInChildren<AxeWeapon>(true);

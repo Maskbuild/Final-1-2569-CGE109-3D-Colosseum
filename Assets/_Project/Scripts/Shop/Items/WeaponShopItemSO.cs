@@ -5,7 +5,7 @@ namespace Colosseum.Shop
 {
     /// <summary>
     /// Shop item that grants a WeaponDataSO to the player's WeaponInventory.
-    /// Automatically pulls name, icon, description, and price from WeaponDataSO unless overridden.
+    /// Pulls name, icon, and description from WeaponDataSO, while pricing comes from ShopItemSO.
     /// </summary>
     [CreateAssetMenu(fileName = "ShopItem_Weapon", menuName = "Colosseum/Shop/Weapon Item")]
     public class WeaponShopItemSO : ShopItemSO
@@ -13,7 +13,6 @@ namespace Colosseum.Shop
         [Header("Weapon Target")]
         [SerializeField] private WeaponDataSO weaponData;
         [SerializeField] private bool autoEquipOnPurchase = true;
-        [SerializeField] private bool useWeaponDataPrice = true;
 
         public WeaponDataSO WeaponData => weaponData;
 
@@ -34,16 +33,6 @@ namespace Colosseum.Shop
             weaponData != null && weaponData.Icon != null ? weaponData.Icon : base.Icon;
 
         public override string CategoryLabel => "WEAPON";
-
-        public override int GetPrice(ShopContext context, int purchasedCountThisRun)
-        {
-            if (useWeaponDataPrice && weaponData != null)
-            {
-                return Mathf.Max(0, weaponData.ShopPrice);
-            }
-
-            return base.GetPrice(context, purchasedCountThisRun);
-        }
 
         public override bool CanAppearInShop(ShopContext context, int purchasedCountThisRun)
         {

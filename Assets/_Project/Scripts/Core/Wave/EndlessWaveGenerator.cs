@@ -174,7 +174,6 @@ namespace Colosseum.Core.Wave
             {
                 EnemyDataSO e = source[i];
                 if (e == null || e.IsBoss) continue;
-                if (waveNum == 1 && e.Archetype == EnemyArchetype.SuicideBomber && source.Count > 1) continue;
                 filtered.Add(e);
             }
 

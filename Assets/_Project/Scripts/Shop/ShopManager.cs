@@ -6,13 +6,12 @@ using Colosseum.Core.Wave;
 using Colosseum.Player;
 using Colosseum.Weapons;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Colosseum.Shop
 {
     /// <summary>
-    /// Manages the Lobby Shop stock (4-card offers), Gold transactions, rerolls,
-    /// per-run purchase tracking, and player input/cursor state while browsing.
+    /// Manages the Lobby Shop stock, Gold transactions, rerolls,
+    /// and per-run purchase tracking for world-space ShopPedestals.
     /// </summary>
     public class ShopManager : MonoBehaviour
     {
@@ -28,7 +27,6 @@ namespace Colosseum.Shop
         [SerializeField] [Range(1, 8)] private int offersPerRefresh = 4;
         [SerializeField] [Min(0)] private int rerollCost = 15;
         [SerializeField] private bool autoRefreshOnWaveCleared = true;
-        [SerializeField] private bool closeOnEscapeOrTab = true;
 
         [Header("Optional Scene References")]
         [SerializeField] private GameObject playerObject;
@@ -37,19 +35,15 @@ namespace Colosseum.Shop
         [Header("Debug")]
         [SerializeField] private bool debugLogs = true;
 
-        public event Action OnShopOpened;
-        public event Action OnShopClosed;
         public event Action OnOffersUpdated;
         public event Action<ShopItemSO, int> OnItemPurchased;
 
-        public bool IsOpen { get; private set; }
         public int RerollCost => rerollCost;
         public IReadOnlyList<ShopOffer> CurrentOffers => _currentOffers;
         public ShopContext Context => EnsureContext();
 
         private readonly List<ShopOffer> _currentOffers = new();
         private readonly Dictionary<ShopItemSO, int> _purchasedThisRun = new();
-        private readonly List<MonoBehaviour> _disabledWhileOpen = new();
 
         private PlayerWallet _wallet;
         private PlayerHealth _health;
@@ -97,78 +91,6 @@ namespace Colosseum.Shop
             if (RunManager.HasInstance)
             {
                 RunManager.Instance.OnRunReset -= HandleRunReset;
-            }
-
-            if (IsOpen)
-            {
-                CloseShop();
-            }
-        }
-
-        private void Update()
-        {
-            if (!IsOpen || !closeOnEscapeOrTab || Keyboard.current == null)
-            {
-                return;
-            }
-
-            if (Keyboard.current.escapeKey.wasPressedThisFrame || Keyboard.current.tabKey.wasPressedThisFrame)
-            {
-                CloseShop();
-            }
-        }
-
-        public void OpenShop(GameObject interactor = null)
-        {
-            if (IsOpen) return;
-
-            if (interactor != null)
-            {
-                playerObject = interactor;
-                _context = null;
-            }
-
-            ResolveReferences();
-            if (_currentOffers.Count == 0)
-            {
-                RefreshOffers();
-            }
-
-            IsOpen = true;
-            SetGameplayInputEnabled(false);
-
-            if (InteractPromptUI.HasInstance)
-            {
-                InteractPromptUI.Instance.Hide();
-            }
-
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
-
-            OnOffersUpdated?.Invoke();
-            OnShopOpened?.Invoke();
-
-            if (debugLogs)
-            {
-                Debug.Log("[ShopManager] Shop opened.", this);
-            }
-        }
-
-        public void CloseShop()
-        {
-            if (!IsOpen) return;
-
-            IsOpen = false;
-            SetGameplayInputEnabled(true);
-
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
-
-            OnShopClosed?.Invoke();
-
-            if (debugLogs)
-            {
-                Debug.Log("[ShopManager] Shop closed.", this);
             }
         }
 
@@ -327,10 +249,6 @@ namespace Colosseum.Shop
         private void HandleRunReset()
         {
             _purchasedThisRun.Clear();
-            if (IsOpen)
-            {
-                CloseShop();
-            }
             RefreshOffers();
         }
 
@@ -367,42 +285,6 @@ namespace Colosseum.Shop
             }
 
             _context = new ShopContext(playerObject, _wallet, _health, _weaponInventory, waveManager, this);
-        }
-
-        private void SetGameplayInputEnabled(bool enabled)
-        {
-            if (!enabled)
-            {
-                _disabledWhileOpen.Clear();
-                if (playerObject == null) return;
-
-                DisableIfActive<PlayerMovement>();
-                DisableIfActive<PlayerInteractor>();
-                DisableIfActive<WeaponController>();
-                DisableIfActive<PlayerKick>();
-            }
-            else
-            {
-                foreach (MonoBehaviour comp in _disabledWhileOpen)
-                {
-                    if (comp != null)
-                    {
-                        comp.enabled = true;
-                    }
-                }
-                _disabledWhileOpen.Clear();
-            }
-        }
-
-        private void DisableIfActive<T>() where T : MonoBehaviour
-        {
-            if (playerObject == null) return;
-            T comp = FindPlayerComponent<T>(playerObject);
-            if (comp != null && comp.enabled)
-            {
-                comp.enabled = false;
-                _disabledWhileOpen.Add(comp);
-            }
         }
 
         private static T FindPlayerComponent<T>(GameObject player) where T : Component

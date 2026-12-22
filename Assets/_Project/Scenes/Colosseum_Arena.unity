@@ -167,7 +167,6 @@ MonoBehaviour:
   offersPerRefresh: 4
   rerollCost: 15
   autoRefreshOnWaveCleared: 1
-  closeOnEscapeOrTab: 1
   playerObject: {fileID: 673253873}
   waveManager: {fileID: 734485471}
   debugLogs: 0
@@ -4905,7 +4904,6 @@ MonoBehaviour:
   mainMenuScene:
     sceneAsset: {fileID: 102900000, guid: 4b484e703d7e4e29b4c6a495edabe350, type: 3}
     sceneName: MainMenu
-  shopManager: {fileID: 1442793}
   runSummaryUI: {fileID: 1859619186}
   pausePanel: {fileID: 1817610094}
   optionPanel: {fileID: 739255076}
@@ -6327,7 +6325,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2085637792240383980, guid: 5f0ff7de2d1eea845af1da0bebd2aa1e, type: 3}
       propertyPath: starterWeapons.Array.size
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2085637792240383980, guid: 5f0ff7de2d1eea845af1da0bebd2aa1e, type: 3}
       propertyPath: 'starterWeapons.Array.data[0]'
@@ -6503,10 +6501,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: pfLobby
       objectReference: {fileID: 0}
-    - target: {fileID: 2411397931975086187, guid: 42ffff4d175794c42ac7a6a6d2c4f27c, type: 3}
-      propertyPath: m_Enabled
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 6235899739312463834, guid: 42ffff4d175794c42ac7a6a6d2c4f27c, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.5
@@ -6563,18 +6557,7 @@ PrefabInstance:
       propertyPath: m_ConstrainProportionsScale
       value: 1
       objectReference: {fileID: 0}
-    - target: {fileID: 6955532945776848301, guid: 42ffff4d175794c42ac7a6a6d2c4f27c, type: 3}
-      propertyPath: m_Enabled
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6955532945776848301, guid: 42ffff4d175794c42ac7a6a6d2c4f27c, type: 3}
-      propertyPath: shopManager
-      value: 
-      objectReference: {fileID: 1442793}
-    m_RemovedComponents:
-    - {fileID: 2411397931975086187, guid: 42ffff4d175794c42ac7a6a6d2c4f27c, type: 3}
-    - {fileID: 6955532945776848301, guid: 42ffff4d175794c42ac7a6a6d2c4f27c, type: 3}
-    - {fileID: 3205154872378084485, guid: 42ffff4d175794c42ac7a6a6d2c4f27c, type: 3}
+    m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []

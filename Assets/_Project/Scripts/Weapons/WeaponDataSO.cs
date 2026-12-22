@@ -15,8 +15,7 @@ namespace Colosseum.Weapons
         [SerializeField] [TextArea(2, 3)] private string description;
         [SerializeField] private Sprite icon;
 
-        [Header("Shop & Progression")]
-        [SerializeField] private int shopPrice = 50;
+        [Header("Progression")]
         [SerializeField] private bool isStarterWeapon = false;
 
         [Header("Combat Stats")]
@@ -37,7 +36,6 @@ namespace Colosseum.Weapons
         public string Description => description;
         public Sprite Icon => icon;
 
-        public int ShopPrice => shopPrice;
         public bool IsStarterWeapon => isStarterWeapon;
 
         public float Damage => damage;

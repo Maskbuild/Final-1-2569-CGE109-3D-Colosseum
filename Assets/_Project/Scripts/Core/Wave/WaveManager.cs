@@ -347,9 +347,6 @@ namespace Colosseum.Core.Wave
         {
             return archetype switch
             {
-                EnemyArchetype.Melee => go.AddComponent<MeleeEnemy>(),
-                EnemyArchetype.RangedArcher => go.AddComponent<RangedArcherEnemy>(),
-                EnemyArchetype.SuicideBomber => go.AddComponent<SuicideBomberEnemy>(),
                 EnemyArchetype.Boss => go.AddComponent<BossEnemy>(),
                 _ => go.AddComponent<MeleeEnemy>()
             };

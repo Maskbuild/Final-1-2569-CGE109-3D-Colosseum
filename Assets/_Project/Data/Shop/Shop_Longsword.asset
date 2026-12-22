@@ -18,7 +18,7 @@ MonoBehaviour:
   icon: {fileID: 0}
   categoryLabel: WEAPON
   accentColor: {r: 0.92, g: 0.68, b: 0.28, a: 1}
-  basePrice: 70
+  basePrice: 140
   maxPurchasesPerRun: 1
   minWaveRequired: 0
   weaponData: {fileID: 11400000, guid: dfc3d05bfacbb164a9793dff17bf1d91, type: 2}

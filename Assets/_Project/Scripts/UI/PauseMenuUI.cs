@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Colosseum.Core;
 using Colosseum.Player;
-using Colosseum.Shop;
 using Colosseum.Weapons;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -19,7 +18,6 @@ namespace Colosseum.UI
     {
         [Header("Scene & References")]
         [SerializeField] private SceneField mainMenuScene = new("MainMenu");
-        [SerializeField] private ShopManager shopManager;
         [SerializeField] private RunSummaryUI runSummaryUI;
 
         [Header("Hierarchy UI References")]
@@ -36,7 +34,6 @@ namespace Colosseum.UI
         public bool IsPaused { get; private set; }
 
         private readonly List<MonoBehaviour> _disabledWhilePaused = new();
-        private bool _shopWasOpenLastFrame;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -46,7 +43,6 @@ namespace Colosseum.UI
 
         private void Awake()
         {
-            if (shopManager == null) shopManager = FindAnyObjectByType<ShopManager>();
             if (runSummaryUI == null) runSummaryUI = FindAnyObjectByType<RunSummaryUI>();
 
             if (resumeButton != null) resumeButton.onClick.AddListener(Resume);
@@ -69,25 +65,19 @@ namespace Colosseum.UI
 
         private void Update()
         {
-            bool shopOpenNow = shopManager != null && shopManager.IsOpen;
             bool summaryOpenNow = runSummaryUI != null && runSummaryUI.IsOpen;
 
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !summaryOpenNow)
             {
-                if (!shopOpenNow && !_shopWasOpenLastFrame && !summaryOpenNow)
+                if (IsPaused && optionPanel != null && optionPanel.activeSelf)
                 {
-                    if (IsPaused && optionPanel != null && optionPanel.activeSelf)
-                    {
-                        CloseOptions();
-                    }
-                    else
-                    {
-                        SetPaused(!IsPaused);
-                    }
+                    CloseOptions();
+                }
+                else
+                {
+                    SetPaused(!IsPaused);
                 }
             }
-
-            _shopWasOpenLastFrame = shopOpenNow;
         }
 
         public void SetPaused(bool paused)
