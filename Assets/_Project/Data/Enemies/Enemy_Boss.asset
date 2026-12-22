@@ -11,23 +11,23 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f4b82e19c30a4d7b91e56a2c8d04f712, type: 3}
   m_Name: Enemy_Boss
-  m_EditorClassIdentifier: 
-  EnemyName: Colosseum Warden
+  m_EditorClassIdentifier: Assembly-CSharp::Colosseum.Enemies.EnemyDataSO
+  EnemyName: Cultist
   Archetype: 3
   IsBoss: 1
-  MaxHealth: 450
-  MoveSpeed: 4.2
-  StoppingDistance: 2.3
+  MaxHealth: 400
+  MoveSpeed: 4
+  StoppingDistance: 1.6
   PreferredMinDistance: 0
-  KnockbackResistance: 0.7
-  AttackRange: 3.1
-  AttackDamage: 24
-  AttackCooldown: 1.5
-  AttackWindup: 0.42
+  KnockbackResistance: 0.43
+  AttackRange: 3
+  AttackDamage: 25
+  AttackCooldown: 2
+  AttackWindup: 0.28
   GoldReward: 100
   ArrowDropChance: 1
   MinArrowDrop: 5
-  MaxArrowDrop: 8
-  EnemyPrefab: {fileID: 0}
-  PlaceholderColor: {r: 0.25, g: 0.08, b: 0.12, a: 1}
-  PlaceholderScale: {x: 1.45, y: 1.5, z: 1.45}
+  MaxArrowDrop: 10
+  EnemyPrefab: {fileID: 3283307085268639840, guid: 8656ba4f0a1cacc4b980ac5f6c672d0f, type: 3}
+  PlaceholderColor: {r: 0.75, g: 0.2, b: 0.2, a: 1}
+  PlaceholderScale: {x: 1, y: 1, z: 1}

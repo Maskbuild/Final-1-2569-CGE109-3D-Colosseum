@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Colosseum.Core.Run;
 using Colosseum.Player;
 using Colosseum.Weapons;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -20,8 +21,11 @@ namespace Colosseum.UI
 
         [Header("Hierarchy UI References (Auto-built if empty)")]
         [SerializeField] private GameObject _panel;
-        [SerializeField] private Text _identityText;
-        [SerializeField] private Text _statsText;
+        [SerializeField] private TMP_Text _identityText;
+        [SerializeField] private TMP_Text highestWaveText;
+        [SerializeField] private TMP_Text totalKillsText;
+        [SerializeField] private TMP_Text timeSurvivedText;
+        [SerializeField] private bool includeLabels = false;
         [SerializeField] private Button continueButton;
         [SerializeField] private Button mainMenuButton;
 
@@ -79,6 +83,11 @@ namespace Colosseum.UI
             {
                 RunManager.Instance.OnRunEnded -= HandleRunEnded;
             }
+            if (IsOpen)
+            {
+                Time.timeScale = 1f;
+                IsOpen = false;
+            }
         }
 
         private void HandleRunEnded(RunManager.RunSummary summary)
@@ -88,19 +97,31 @@ namespace Colosseum.UI
 
             if (_identityText != null)
             {
-                _identityText.text = $"GLADIATOR: {PlayerIdentityService.FullIdentity}";
+                _identityText.text = includeLabels
+                    ? $"GLADIATOR: {PlayerIdentityService.FullIdentity}"
+                    : PlayerIdentityService.FullIdentity;
             }
 
-            if (_statsText != null)
+            int mins = Mathf.FloorToInt(summary.DurationSeconds / 60f);
+            int secs = Mathf.FloorToInt(summary.DurationSeconds % 60f);
+            string timeFormatted = $"{mins:00}:{secs:00}";
+
+            if (highestWaveText != null)
             {
-                int mins = Mathf.FloorToInt(summary.DurationSeconds / 60f);
-                int secs = Mathf.FloorToInt(summary.DurationSeconds % 60f);
-                _statsText.text =
-                    $"HIGHEST WAVE:  {summary.WaveReached}\n" +
-                    $"TOTAL KILLS:  {summary.TotalKills}\n" +
-                    $"TIME SURVIVED:  {mins:00}:{secs:00}";
+                highestWaveText.text = includeLabels ? $"HIGHEST WAVE: {summary.WaveReached}" : summary.WaveReached.ToString();
             }
 
+            if (totalKillsText != null)
+            {
+                totalKillsText.text = includeLabels ? $"TOTAL KILLS: {summary.TotalKills}" : summary.TotalKills.ToString();
+            }
+
+            if (timeSurvivedText != null)
+            {
+                timeSurvivedText.text = includeLabels ? $"TIME SURVIVED: {timeFormatted}" : timeFormatted;
+            }
+
+            Time.timeScale = 0f;
             SetGameplayInputEnabled(false);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
@@ -109,6 +130,7 @@ namespace Colosseum.UI
         public void Hide()
         {
             IsOpen = false;
+            Time.timeScale = 1f;
             if (_panel != null) _panel.SetActive(false);
             SetGameplayInputEnabled(true);
             Cursor.lockState = CursorLockMode.Locked;
@@ -118,11 +140,16 @@ namespace Colosseum.UI
         private void OnContinueClicked()
         {
             Hide();
+            if (RunManager.HasInstance)
+            {
+                RunManager.Instance.RestartRunToLobby();
+            }
         }
 
         private void OnMainMenuClicked()
         {
             IsOpen = false;
+            Time.timeScale = 1f;
             SetGameplayInputEnabled(true);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
@@ -213,11 +240,31 @@ namespace Colosseum.UI
             box.AddComponent<Image>().color = new Color(0.10f, 0.09f, 0.10f, 0.98f);
 
             CreateText("Title", box.transform, "YOU FELL IN THE ARENA", 30, FontStyle.Bold, new Color(0.92f, 0.28f, 0.22f), new Vector2(0f, 152f), new Vector2(480f, 46f));
-            _identityText = CreateText("Identity", box.transform, "GLADIATOR: ...", 18, FontStyle.Bold, new Color(0.95f, 0.86f, 0.65f), new Vector2(0f, 106f), new Vector2(480f, 30f));
-            _statsText = CreateText("Stats", box.transform, "", 24, FontStyle.Normal, Color.white, new Vector2(0f, 12f), new Vector2(440f, 130f));
+            _identityText = CreateTMPText("Identity", box.transform, "GLADIATOR: ...", 18, new Color(0.95f, 0.86f, 0.65f), new Vector2(0f, 106f), new Vector2(480f, 30f));
+            highestWaveText = CreateTMPText("HighestWave", box.transform, "0", 22, Color.white, new Vector2(0f, 52f), new Vector2(440f, 32f));
+            totalKillsText = CreateTMPText("TotalKills", box.transform, "0", 22, Color.white, new Vector2(0f, 16f), new Vector2(440f, 32f));
+            timeSurvivedText = CreateTMPText("TimeSurvived", box.transform, "00:00", 22, Color.white, new Vector2(0f, -20f), new Vector2(440f, 32f));
+            includeLabels = true;
 
             CreateButton("ContinueBtn", box.transform, "NEW RUN (LOBBY)", new Color(0.68f, 0.22f, 0.14f), new Vector2(0f, -96f), new Vector2(300f, 52f), OnContinueClicked);
             CreateButton("MainMenuBtn", box.transform, "MAIN MENU", new Color(0.22f, 0.23f, 0.28f), new Vector2(0f, -162f), new Vector2(300f, 48f), OnMainMenuClicked);
+        }
+
+        private static TMP_Text CreateTMPText(string objName, Transform parent, string text, int size, Color color, Vector2 pos, Vector2 rectSize)
+        {
+            GameObject go = new GameObject(objName, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = rectSize;
+
+            TextMeshProUGUI txt = go.AddComponent<TextMeshProUGUI>();
+            txt.text = text;
+            txt.fontSize = size;
+            txt.alignment = TextAlignmentOptions.Center;
+            txt.color = color;
+            txt.raycastTarget = false;
+            return txt;
         }
 
         private Text CreateText(string objName, Transform parent, string text, int size, FontStyle style, Color color, Vector2 pos, Vector2 rectSize)

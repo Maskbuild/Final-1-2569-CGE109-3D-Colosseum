@@ -153,7 +153,10 @@ namespace Colosseum.Player
                     continue;
                 }
 
-                Vector3 pushDir = new Vector3(flatForward.x, kickUpwardLift, flatForward.z).normalized;
+                Vector3 awayDir = flatToTarget.sqrMagnitude > 0.0001f
+                    ? Vector3.Slerp(flatForward, flatToTarget.normalized, 0.55f).normalized
+                    : flatForward;
+                Vector3 pushDir = new Vector3(awayDir.x, kickUpwardLift, awayDir.z).normalized;
 
                 if (kickable != null)
                 {

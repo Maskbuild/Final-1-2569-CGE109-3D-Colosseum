@@ -11,9 +11,18 @@ namespace Colosseum.Enemies
         [Header("Melee Tuning")]
         [SerializeField] private float attackKnockback = 2.5f;
 
+        private static readonly int AttackHash = Animator.StringToHash("Attack");
+
+        private Animator _animator;
         private bool _isWindingUp;
         private float _windupEndTime;
         private float _nextAttackTime;
+
+        protected override void Awake()
+        {
+            base.Awake();
+            _animator = GetComponentInChildren<Animator>();
+        }
 
         protected override void OnStunned(float duration)
         {
@@ -77,6 +86,9 @@ namespace Colosseum.Enemies
                     float windup = data != null ? data.AttackWindup : 0.28f;
                     _windupEndTime = Time.time + windup;
                     StopMoving();
+
+                    if (_animator == null) _animator = GetComponentInChildren<Animator>();
+                    if (_animator != null) _animator.SetTrigger(AttackHash);
                 }
             }
             else

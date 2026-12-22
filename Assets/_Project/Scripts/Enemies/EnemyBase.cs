@@ -18,7 +18,7 @@ namespace Colosseum.Enemies
         [Header("Data & References")]
         [SerializeField] protected EnemyDataSO data;
         [SerializeField] private float hitFlashDuration = 0.1f;
-        [SerializeField] private float knockbackDamping = 9f;
+        [SerializeField] private float knockbackDamping = 5.5f;
         [SerializeField] private float rotationSpeed = 10f;
         [SerializeField] private bool debugLogs = false;
 
@@ -670,31 +670,15 @@ namespace Colosseum.Enemies
 
             GrantKillRewardsToPlayer();
 
-            // Leave persistent corpse on the arena floor until stage/shop transition (DEC-009)
-            Vector3 fallDir = hitDirection.sqrMagnitude > 0.01f ? hitDirection.normalized : -transform.forward;
-            fallDir.y = 0f;
-            if (fallDir.sqrMagnitude > 0.001f)
-            {
-                transform.rotation = Quaternion.LookRotation(fallDir) * Quaternion.Euler(85f, 0f, 0f);
-            }
-            else
-            {
-                transform.Rotate(85f, 0f, 0f);
-            }
-            transform.position += Vector3.up * 0.15f;
-
-            if (!ActiveCorpses.Contains(gameObject))
-            {
-                ActiveCorpses.Add(gameObject);
-            }
-
             OnDied?.Invoke(this);
             OnAnyEnemyKilled?.Invoke(this);
 
             if (debugLogs)
             {
-                Debug.Log($"[{name}] Died (corpse persisted).", this);
+                Debug.Log($"[{name}] Died.", this);
             }
+
+            Destroy(gameObject);
         }
 
         private void GrantKillRewardsToPlayer()
@@ -751,7 +735,12 @@ namespace Colosseum.Enemies
             {
                 UpdateVerticalVelocity();
                 _movedHorizontallyThisFrame = true;
-                CharController.Move(delta + Vector3.up * (_verticalVelocity * Time.deltaTime));
+                CollisionFlags flags = CharController.Move(delta + Vector3.up * (_verticalVelocity * Time.deltaTime));
+                if ((flags & CollisionFlags.Sides) != 0 && _knockbackVelocity.sqrMagnitude > 0.1f)
+                {
+                    // Slide smoothly along walls/pillars during knockback instead of stopping dead
+                    _knockbackVelocity *= 0.85f;
+                }
             }
             else if (NavAgent != null && NavAgent.enabled && NavAgent.isOnNavMesh)
             {

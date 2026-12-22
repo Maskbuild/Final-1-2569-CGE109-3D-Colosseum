@@ -1,13 +1,16 @@
 using System.Collections.Generic;
+using Colosseum.Core.Run;
 using Colosseum.Weapons;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Colosseum.UI
 {
     /// <summary>
-    /// Bottom-left dynamic weapon bar displaying all owned weapons in WeaponInventory.
-    /// Active weapon is bright/opaque; inactive weapons are dimmed (DEC-010).
+    /// Bottom-left weapon list displaying only owned weapons packed tightly (no empty gaps),
+    /// ordered: Shortsword -> Longsword -> Dagger -> Axe -> Bow.
+    /// Active weapon is bright/opaque; inactive weapons are dimmed.
     /// </summary>
     public class WeaponBarUI : MonoBehaviour
     {
@@ -21,10 +24,20 @@ namespace Colosseum.UI
             public Text Label;
         }
 
+        [Header("Scene References")]
         [SerializeField] private WeaponInventory weaponInventory;
+
+        [Header("Hierarchy TMP Text Slots (Bottom-to-Top: weapon 1 .. weapon 5)")]
+        [SerializeField] private List<TMP_Text> weaponTextSlots = new();
+        [SerializeField] private bool showKeyNumber = true;
+        [SerializeField] private Color activeTextColor = Color.white;
+        [SerializeField] private Color inactiveTextColor = new Color(1f, 1f, 1f, 0.42f);
+
+        [Header("Optional Legacy Container (Used only if weaponTextSlots is empty)")]
         [SerializeField] private Transform _container;
 
         private readonly List<SlotWidget> _slots = new();
+        private readonly List<WeaponDataSO> _sortedOwned = new();
         private Font _font;
 
         private void Awake()
@@ -35,7 +48,7 @@ namespace Colosseum.UI
             }
 
             _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (_container == null)
+            if (weaponTextSlots.Count == 0 && _container == null)
             {
                 BuildRuntimeUI();
             }
@@ -54,6 +67,12 @@ namespace Colosseum.UI
                 weaponInventory.OnActiveWeaponChanged += HandleActiveWeaponChanged;
             }
 
+            if (RunManager.HasInstance)
+            {
+                RunManager.Instance.OnRunEnded += HandleRunEnded;
+                RunManager.Instance.OnRunReset += HandleRunReset;
+            }
+
             RebuildSlots();
         }
 
@@ -64,16 +83,84 @@ namespace Colosseum.UI
                 weaponInventory.OnInventoryChanged -= RebuildSlots;
                 weaponInventory.OnActiveWeaponChanged -= HandleActiveWeaponChanged;
             }
+
+            if (RunManager.HasInstance)
+            {
+                RunManager.Instance.OnRunEnded -= HandleRunEnded;
+                RunManager.Instance.OnRunReset -= HandleRunReset;
+            }
+        }
+
+        private void HandleRunEnded(RunManager.RunSummary _)
+        {
+            HideAllSlots();
+        }
+
+        private void HandleRunReset()
+        {
+            RebuildSlots();
         }
 
         private void HandleActiveWeaponChanged(int activeIndex, WeaponDataSO _)
         {
+            if (weaponTextSlots.Count > 0)
+            {
+                UpdateTextSlotVisuals();
+                return;
+            }
+
             UpdateSelectionVisuals(activeIndex);
+        }
+
+        private void HideAllSlots()
+        {
+            for (int i = 0; i < weaponTextSlots.Count; i++)
+            {
+                if (weaponTextSlots[i] != null)
+                {
+                    weaponTextSlots[i].gameObject.SetActive(false);
+                }
+            }
+
+            if (_container != null)
+            {
+                _container.gameObject.SetActive(false);
+            }
         }
 
         private void RebuildSlots()
         {
-            if (_container == null || weaponInventory == null) return;
+            if (weaponInventory == null) return;
+
+            BuildSortedOwnedList();
+
+            if (weaponTextSlots.Count > 0)
+            {
+                for (int i = 0; i < weaponTextSlots.Count; i++)
+                {
+                    TMP_Text slot = weaponTextSlots[i];
+                    if (slot == null) continue;
+
+                    if (i < _sortedOwned.Count)
+                    {
+                        WeaponDataSO wep = _sortedOwned[i];
+                        int invIndex = GetInventoryIndex(wep);
+                        slot.gameObject.SetActive(true);
+                        slot.text = showKeyNumber && invIndex >= 0
+                            ? $"[{invIndex + 1}] {wep.DisplayName}"
+                            : wep.DisplayName;
+                    }
+                    else
+                    {
+                        slot.gameObject.SetActive(false);
+                    }
+                }
+
+                UpdateTextSlotVisuals();
+                return;
+            }
+
+            if (_container == null) return;
 
             for (int i = 0; i < _slots.Count; i++)
             {
@@ -84,29 +171,76 @@ namespace Colosseum.UI
             }
             _slots.Clear();
 
-            IReadOnlyList<WeaponDataSO> owned = weaponInventory.OwnedWeapons;
-            _container.gameObject.SetActive(owned.Count > 0);
-            if (owned.Count == 0)
-            {
-                return;
-            }
+            _container.gameObject.SetActive(_sortedOwned.Count > 0);
+            if (_sortedOwned.Count == 0) return;
 
-            for (int i = 0; i < owned.Count; i++)
+            for (int i = 0; i < _sortedOwned.Count; i++)
             {
-                WeaponDataSO wep = owned[i];
-                if (wep == null) continue;
-                _slots.Add(CreateSlot(i, wep));
+                _slots.Add(CreateSlot(i, _sortedOwned[i]));
             }
 
             UpdateSelectionVisuals(weaponInventory.ActiveIndex);
         }
 
+        private void UpdateTextSlotVisuals()
+        {
+            WeaponDataSO activeWeapon = weaponInventory != null ? weaponInventory.ActiveWeapon : null;
+
+            for (int i = 0; i < weaponTextSlots.Count; i++)
+            {
+                TMP_Text slot = weaponTextSlots[i];
+                if (slot == null || !slot.gameObject.activeSelf || i >= _sortedOwned.Count) continue;
+
+                bool isActive = _sortedOwned[i] == activeWeapon;
+                slot.color = isActive ? activeTextColor : inactiveTextColor;
+            }
+        }
+
+        private void BuildSortedOwnedList()
+        {
+            _sortedOwned.Clear();
+            IReadOnlyList<WeaponDataSO> owned = weaponInventory.OwnedWeapons;
+            for (int i = 0; i < owned.Count; i++)
+            {
+                if (owned[i] != null)
+                {
+                    _sortedOwned.Add(owned[i]);
+                }
+            }
+
+            _sortedOwned.Sort((a, b) => GetCanonicalOrder(a.WeaponType).CompareTo(GetCanonicalOrder(b.WeaponType)));
+        }
+
+        private static int GetCanonicalOrder(WeaponType type)
+        {
+            return type switch
+            {
+                WeaponType.Shortsword => 0, // ดาบปกติ
+                WeaponType.Longsword => 1,  // ดาบใหญ่
+                WeaponType.Dagger => 2,     // ดาบสั้น/มีด
+                WeaponType.Axe => 3,        // ขวาน
+                WeaponType.Bow => 4,        // ธนู
+                _ => 99
+            };
+        }
+
+        private int GetInventoryIndex(WeaponDataSO weapon)
+        {
+            IReadOnlyList<WeaponDataSO> owned = weaponInventory.OwnedWeapons;
+            for (int i = 0; i < owned.Count; i++)
+            {
+                if (owned[i] == weapon) return i;
+            }
+            return -1;
+        }
+
         private void UpdateSelectionVisuals(int activeIndex)
         {
+            WeaponDataSO activeWeapon = weaponInventory != null ? weaponInventory.ActiveWeapon : null;
             for (int i = 0; i < _slots.Count; i++)
             {
                 SlotWidget slot = _slots[i];
-                bool isActive = i == activeIndex;
+                bool isActive = i < _sortedOwned.Count ? _sortedOwned[i] == activeWeapon : i == activeIndex;
                 slot.Group.alpha = isActive ? 1f : 0.42f;
                 slot.Background.color = isActive
                     ? new Color(0.18f, 0.14f, 0.12f, 0.95f)
@@ -199,9 +333,9 @@ namespace Colosseum.UI
             GameObject bar = new GameObject("WeaponBarContainer", typeof(RectTransform));
             bar.transform.SetParent(transform, false);
             RectTransform rt = bar.GetComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0f, 0f);
-            rt.anchorMax = new Vector2(0f, 0f);
-            rt.pivot = new Vector2(0f, 0f);
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.zero;
+            rt.pivot = Vector2.zero;
             rt.anchoredPosition = new Vector2(28f, 24f);
             rt.sizeDelta = new Vector2(900f, 68f);
 

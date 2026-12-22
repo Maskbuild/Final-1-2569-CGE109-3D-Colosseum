@@ -124,11 +124,19 @@ namespace Colosseum.Core.Run
 
             if (debugLogs)
             {
-                Debug.Log($"[RunManager] Player died at Wave {HighestWaveReached} (Kills: {TotalKills}, Time: {RunElapsedSeconds:0.0}s). Triggering Roguelike Reset...", this);
+                Debug.Log($"[RunManager] Player died at Wave {HighestWaveReached} (Kills: {TotalKills}, Time: {RunElapsedSeconds:0.0}s). Waiting on Game Over screen...", this);
             }
 
+            IsRunActive = false;
             OnRunEnded?.Invoke(LastRunSummary);
+        }
 
+        /// <summary>
+        /// Resets run stats, clears arena enemies, restores player HP/Gold/Weapons,
+        /// and warps back to the Lobby (called when player clicks Continue/New Run on Game Over).
+        /// </summary>
+        public void RestartRunToLobby()
+        {
             IsRunActive = false;
             TotalKills = 0;
             RunElapsedSeconds = 0f;

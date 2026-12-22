@@ -28,6 +28,6 @@ MonoBehaviour:
   ArrowDropChance: 0.35
   MinArrowDrop: 1
   MaxArrowDrop: 2
-  EnemyPrefab: {fileID: 5268957553824349702, guid: 0f17e0806e4aec74ebce40f54dbb6375, type: 3}
+  EnemyPrefab: {fileID: 5512409540624477310, guid: b221fd048305db54aa72e019021ef62e, type: 3}
   PlaceholderColor: {r: 0.78, g: 0.2, b: 0.2, a: 1}
   PlaceholderScale: {x: 1, y: 1, z: 1}

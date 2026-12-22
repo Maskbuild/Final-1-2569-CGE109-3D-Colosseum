@@ -1,5 +1,4 @@
 using System;
-using Colosseum.Core.Settings;
 using Colosseum.Enemies;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -87,8 +86,6 @@ namespace Colosseum.Player
             ConfigureController();
             AutoAssignReferences();
             ResolveInputActions();
-            GameSettingsService.LoadBindingOverrides(_playerInput != null ? _playerInput.actions : null);
-            mouseSensitivity = GameSettingsService.MouseSensitivity;
 
             if (playerCamera != null)
             {
@@ -103,8 +100,6 @@ namespace Colosseum.Player
                 _dashAction.performed += HandleDashPerformed;
             }
 
-            mouseSensitivity = GameSettingsService.MouseSensitivity;
-            GameSettingsService.OnMouseSensitivityChanged += HandleSensitivityChanged;
             LockCursor(true);
         }
 
@@ -115,13 +110,7 @@ namespace Colosseum.Player
                 _dashAction.performed -= HandleDashPerformed;
             }
 
-            GameSettingsService.OnMouseSensitivityChanged -= HandleSensitivityChanged;
             LockCursor(false);
-        }
-
-        private void HandleSensitivityChanged(float value)
-        {
-            mouseSensitivity = value;
         }
 
         private void Update()

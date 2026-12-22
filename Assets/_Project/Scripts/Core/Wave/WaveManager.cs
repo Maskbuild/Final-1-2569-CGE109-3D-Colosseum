@@ -41,6 +41,11 @@ namespace Colosseum.Core.Wave
         [SerializeField] private float delayBeforeLobbyWarp = 2.5f;
         [SerializeField] private bool debugLogs = true;
 
+        [Header("Auto Start")]
+        [SerializeField] private bool startWaveOnGameStart = true;
+        [Tooltip("Optional: if Player starts in Lobby in Edit Mode, assign Dest_Arena to place them in the Arena on Play.")]
+        [SerializeField] private WarpDestination arenaStartDestination;
+
         [Header("Events")]
         [SerializeField] private UnityEvent onWaveStartedEvent;
         [SerializeField] private UnityEvent onArenaClearedEvent;
@@ -80,6 +85,20 @@ namespace Colosseum.Core.Wave
         {
             AutoCollectSpawnPoints();
             _ = RunManager.Instance;
+
+            if (startWaveOnGameStart)
+            {
+                if (arenaStartDestination != null)
+                {
+                    GameObject player = GameObject.FindGameObjectWithTag("Player");
+                    if (player != null && player.TryGetComponent(out PlayerMovement movement))
+                    {
+                        movement.TeleportTo(arenaStartDestination.transform.position, arenaStartDestination.transform.rotation);
+                    }
+                }
+
+                StartNextWave();
+            }
         }
 
         private void OnEnable()

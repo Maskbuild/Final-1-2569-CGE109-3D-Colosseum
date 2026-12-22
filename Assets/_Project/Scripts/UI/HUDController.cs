@@ -19,6 +19,7 @@ namespace Colosseum.UI
         [SerializeField] private WaveManager waveManager;
 
         [Header("HUD Texts (TMP_Text)")]
+        [SerializeField] private GameObject hudRoot;
         [SerializeField] private TMP_Text hpText;
         [SerializeField] private TMP_Text waveText;
 
@@ -64,6 +65,7 @@ namespace Colosseum.UI
 
             if (RunManager.HasInstance)
             {
+                RunManager.Instance.OnRunEnded += HandleRunEnded;
                 RunManager.Instance.OnRunReset += HandleRunReset;
             }
 
@@ -82,6 +84,7 @@ namespace Colosseum.UI
 
             if (RunManager.HasInstance)
             {
+                RunManager.Instance.OnRunEnded -= HandleRunEnded;
                 RunManager.Instance.OnRunReset -= HandleRunReset;
             }
 
@@ -110,10 +113,29 @@ namespace Colosseum.UI
 
         private void HandleWaveCleared(int _) => HideBossBar();
 
-        private void HandleRunReset()
+        private void HandleRunEnded(RunManager.RunSummary _)
         {
             HideBossBar();
+            SetHudVisible(false);
+        }
+
+        private void HandleRunReset()
+        {
+            SetHudVisible(true);
+            HideBossBar();
             RefreshAll();
+        }
+
+        private void SetHudVisible(bool visible)
+        {
+            if (hudRoot != null)
+            {
+                hudRoot.SetActive(visible);
+                return;
+            }
+
+            if (hpText != null) hpText.gameObject.SetActive(visible);
+            if (waveText != null) waveText.gameObject.SetActive(visible);
         }
 
         private void HandleBossHealthUpdated(BossEnemy boss, float current, float max)
